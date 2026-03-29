@@ -10,11 +10,15 @@ $ nli stop all running docker containers
 
 After a suggestion, **y** runs the command, **n** cancels, **e** opens your command in `$EDITOR` (default `vi`), and **r** lets you add context so the model can propose a revised command. If the command contains placeholders like `<path>`, you are prompted for each value before execution (not in `--dry-run`). Set `EDITOR` for a comfortable edit experience.
 
+## Disclaimer
+
+`nli` suggests shell commands that may be **wrong, destructive, or unsafe**. Large language models can hallucinate. **You** (and anyone who runs the tool) are **solely responsible** for reviewing and executing commands. Enabling `auto_execute` in config removes the confirmation step and **increases risk**. The **authors and contributors are not liable** for damage, data loss, security incidents, or other harm arising from use of this software or from commands you or the model choose to run.
+
 ## Why?
 
 - **Offline / local** — runs on your machine with Ollama; no cloud API required
 - **Open source** — MIT
-- **Safe by default** — asks before executing; set `auto_execute` in config to skip confirmation (use with care)
+- **Confirmation by default** — prompts before running a suggested command; you must still verify every command. `auto_execute` skips that prompt (higher risk)
 
 ## Quick start
 
@@ -91,4 +95,4 @@ nli/
 
 ## License
 
-MIT
+This project is licensed under the [MIT License](LICENSE).
