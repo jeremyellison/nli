@@ -5,7 +5,7 @@ An open source, offline, local-first CLI that turns natural language into shell 
 ```
 $ nli stop all running docker containers
   → docker stop $(docker ps -q)
-  Execute? [y/n/edit/refine]:
+  Execute? [y/n/e/r]:
 ```
 
 After a suggestion, **y** runs the command, **n** cancels, **e** opens your command in `$EDITOR` (default `vi`), and **r** lets you add context so the model can propose a revised command. If the command contains placeholders like `<path>`, you are prompted for each value before execution (not in `--dry-run`). Set `EDITOR` for a comfortable edit experience.
@@ -18,7 +18,13 @@ After a suggestion, **y** runs the command, **n** cancels, **e** opens your comm
 
 - **Offline / local** — runs on your machine with Ollama; no cloud API required
 - **Open source** — MIT
-- **Confirmation by default** — prompts before running a suggested command; you must still verify every command. `auto_execute` skips that prompt (higher risk)
+- **Confirmation by default** — prompts before running a suggested command; you must still verify every command. `auto_execute` skips that prompt (and using it is probably a bad idea).
+
+## Prerequisites
+
+- Python `>=3.10` (see `pyproject.toml`)
+- Ollama installed locally: [https://ollama.com/download](https://ollama.com/download)
+- Ollama API running at `http://localhost:11434` (default): start with `ollama serve`
 
 ## Quick start
 
@@ -26,19 +32,24 @@ After a suggestion, **y** runs the command, **n** cancels, **e** opens your comm
 # 1. Install Ollama (example: macOS)
 brew install ollama
 
-# 2. Pull the default model
+# 2. Start Ollama API (skip if already running)
+ollama serve
+
+# 3. Pull the default model
 ollama pull qwen2.5-coder:7b-instruct
 
-# 3. Install the CLI (from repo root)
+# 4. Install the CLI (from repo root)
 pip install .
 
-# 4. Use it
+# 5. Use it
 nli list files larger than 100mb
 ```
 
+If you are not on macOS/Homebrew, install Ollama from the download page above, then run the same `ollama serve`, `ollama pull ...`, and `pip install .` steps.
+
 ## Configuration
 
-Defaults live in code; you can override them with **`~/.config/nli/config.yaml`** (create the directory if needed).
+Defaults live in code; you can override them with **`~/.config/nli/config.yaml`** (the directory is auto-created when you run `--set`).
 
 Example:
 
@@ -53,6 +64,7 @@ directory_access: false
 explore_root: ""
 show_exploration_thinking: true
 max_explore_steps: 15
+verbose: false
 ```
 
 | Key | Meaning |
@@ -63,18 +75,26 @@ max_explore_steps: 15
 | `ollama_url` | Ollama API base URL |
 | `auto_execute` | When true, run the command without confirmation |
 | `temperature` | Passed to Ollama generation options |
-| `directory_access` | When true, include a bounded tree of `explore_root` in the prompt |
-| `explore_root` | Empty = no read root: no tree or exploration tools, but `@path` still attaches **explicit** files (cwd-relative or absolute). Use `cwd` or `.` for the current directory as read root, or an absolute path. |
+| `directory_access` | When true, include a bounded tree for each **read root** (the `project` root plus any `@` directories) in the prompt |
+| `explore_root` | Empty = no primary `project` root. Use `cwd` or `.` for the current directory as primary, or an absolute path. `@` paths are always resolved explicitly (see below). |
 | `show_exploration_thinking` | When true, print the model’s `thinking` field between exploration steps |
 | `max_explore_steps` | Cap on list_dir/read_file rounds before giving up |
+| `verbose` | When true, log each Ollama `/api/generate` request body and full JSON response to **stderr** (large when trees/`@` files are attached). Use `nli --set verbose true` to persist. |
+
+### Managing config values
+
+- `nli --config` prints the effective config and the config file path.
+- `nli --set KEY VALUE` writes a value to `~/.config/nli/config.yaml`.
+- Boolean keys (`show_explanation`, `auto_execute`, `directory_access`, `show_exploration_thinking`, `verbose`) are parsed as **true** only for: `true`, `1`, `yes` (case-insensitive). Any other value becomes false.
+- Numeric keys must be valid numbers (`temperature` as float, `max_explore_steps` as int).
 
 ### Files and exploration
 
-- Put **`@path/to/file`** in your request. Those `@…` tokens are stripped from the phrase sent to the model; file contents are attached under a **Files** section. With a **non-empty read root** (`explore_root` or `--dir`), each `@` path is resolved **under that root**. With an **empty read root**, `@` paths are **explicit only**: relative to the process cwd or absolute (after `~` expansion), subject to OS permissions and size caps.
-- With a non-empty read root, the model may use a short **tool loop** (`list_dir`, `read_file`) before returning a shell command. Refine (**r**) turns use a command-only prompt (no tools) but still re-attach the tree and `@` files.
-
-- `nli --config` — print effective config and the path to the file.
-- `nli --set KEY VALUE` — update a key in `config.yaml` (booleans: `true` / `false` / `1` / `yes`).
+- Put **`@path`** in your request. Tokens are stripped from the phrase sent to the model. Every `@` path is resolved **explicitly** (relative to the process cwd or absolute after `~` expansion), not confined to `explore_root`.
+  - **File** — contents are attached under **Files (from @path in query)** (size-capped).
+  - **Directory** — a short listing is attached under **Directories (from @path in query)**, and that directory becomes an extra **labeled read root** for this run (stable label derived from the folder name, e.g. `models`, `models_2` on collision).
+- The configured `explore_root` / `--dir` adds the primary root labeled **`project`** (if set). Exploration tools (`list_dir`, `read_file`) may read only inside the roots listed in the prompt. Each tool object can include **`"root": "<label>"`** (e.g. `"project"`); if omitted, the default is `project` when that root exists, otherwise the only root when there is exactly one.
+- When at least one read root exists (`project` and/or `@` directories), the model may use a short **tool loop** before returning a shell command. Refine (**r**) uses a command-only prompt (no tools) but still re-attaches trees and `@` context.
 
 ## CLI flags
 
@@ -82,9 +102,28 @@ max_explore_steps: 15
 - `--no-explain` — hide explanation for this run (wins over config and `-e`).
 - `-d` / `--dry-run` — show the command only.
 - `-m` / `--model` — override `model` for this run.
+- `--config` — print the effective configuration and config file path.
+- `--set KEY VALUE` — persist a config key/value to `config.yaml`.
+- `--no-color` — disable ANSI colors in output.
 - `--dir` / `--explore-root PATH` — read root for this run (overrides `explore_root` in config).
 - `--directory-access` / `--no-directory-access` — force tree snapshot on or off for this run.
 - `--no-explore-thinking` — hide intermediate `thinking` text during exploration.
+- `-v` / `--verbose` — log full Ollama request and response JSON to stderr for this run (enables logging even if `verbose` is false in config).
+
+## Troubleshooting
+
+- **`Cannot connect to Ollama at http://localhost:11434`**
+  - Start Ollama API: `ollama serve`
+  - If Ollama runs elsewhere, set `ollama_url`: `nli --set ollama_url http://host:port`
+- **`Model '<name>' not found`**
+  - Pull the model: `ollama pull <name>`
+  - Optional fallback: `nli --set fallback_model <other-model>`
+- **`Unknown config key: ...`**
+  - Run `nli --config` to see valid keys, then retry `nli --set KEY VALUE`
+- **Traceback after `--set` on numeric values**
+  - Use valid numbers only: e.g. `nli --set temperature 0.2`, `nli --set max_explore_steps 20`
+- **`Empty request after removing @paths`**
+  - Add natural language text and/or at least one valid `@path` target
 
 ## Project layout
 

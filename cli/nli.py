@@ -9,10 +9,11 @@ Usage:
     nli --dry-run restart the nginx service
     nli --config                    # show current config
     nli --dir . list go modules     # cwd read root + optional tool loop
-    nli fix @src/foo.py bug         # attach file (relative to cwd if no --dir)
+    nli fix @src/foo.py bug         # @ paths: explicit file/dir (see README)
 """
 
 import argparse
+import importlib.metadata
 import json
 import os
 import re
@@ -25,20 +26,24 @@ from pathlib import Path
 try:
     import requests
 except ImportError:
-    print("pip install requests")
+    print("Error: 'requests' package not found. Install with: pip install requests")
     sys.exit(1)
 
 try:
     import yaml
 except ImportError:
-    print("pip install pyyaml")
+    print("Error: 'pyyaml' package not found. Install with: pip install pyyaml")
     sys.exit(1)
 
 from cli.context import exploration_system_prompt, full_system_prompt, shell_executable
 from cli.fs_context import (
+    PRIMARY_LABEL,
+    ToolRoots,
+    build_tool_roots,
     build_tree_snapshot,
-    load_at_files,
+    format_read_roots_for_prompt,
     parse_at_paths,
+    process_at_paths,
     resolve_explore_root,
     run_tools,
 )
@@ -56,7 +61,10 @@ DEFAULT_CONFIG = {
     "explore_root": "",
     "show_exploration_thinking": True,
     "max_explore_steps": 15,
+    "verbose": False,
 }
+
+_VERBOSE_HTTP_BODY_MAX = 8000
 
 CONFIG_DIR = Path.home() / ".config" / "nli"
 CONFIG_FILE = CONFIG_DIR / "config.yaml"
@@ -108,6 +116,21 @@ def save_config(config: dict):
     print(f"Config saved to {CONFIG_FILE}")
 
 
+def _verbose_log_event(title: str, obj: dict) -> None:
+    print(f"\n{'=' * 72}\n{title}\n{'=' * 72}", file=sys.stderr)
+    print(json.dumps(obj, indent=2, ensure_ascii=False), file=sys.stderr, flush=True)
+
+
+def _verbose_log_error_response(resp: requests.Response, url: str) -> None:
+    text = resp.text
+    if len(text) > _VERBOSE_HTTP_BODY_MAX:
+        text = text[:_VERBOSE_HTTP_BODY_MAX] + "\n… (truncated)"
+    _verbose_log_event(
+        f"nli verbose: Ollama error HTTP {resp.status_code} {url}",
+        {"status_code": resp.status_code, "body": text},
+    )
+
+
 def parse_model_json_response(raw: str) -> dict:
     """Parse JSON object from model text; fallback to whole string as command."""
     text = raw.strip()
@@ -137,6 +160,7 @@ def query_ollama(
 ) -> dict | None:
     """Send a prompt to Ollama and parse the JSON response."""
     url = f"{config['ollama_url']}/api/generate"
+    verbose = bool(config.get("verbose"))
 
     payload = {
         "model": config["model"],
@@ -149,70 +173,105 @@ def query_ollama(
         },
     }
 
-    try:
-        resp = requests.post(url, json=payload, timeout=120)
-        resp.raise_for_status()
-    except requests.ConnectionError:
-        print(f"{C.RED}✗ Cannot connect to Ollama at {config['ollama_url']}{C.RESET}")
-        print(f"  Start it with: ollama serve")
-        return None
-    except requests.HTTPError as e:
-        if "model" in str(e).lower() or resp.status_code == 404:
-            fb = (config.get("fallback_model") or "").strip()
-            if not fb:
-                print(f"{C.RED}✗ Model '{config['model']}' not found. Install with:{C.RESET}")
-                print(f"  ollama pull {config['model']}")
-                return None
-            print(f"{C.YELLOW}Model '{config['model']}' not found. Trying fallback: {fb}{C.RESET}")
-            payload["model"] = fb
-            try:
-                resp = requests.post(url, json=payload, timeout=120)
-                resp.raise_for_status()
-            except Exception:
-                print(f"{C.RED}✗ Fallback model also failed. Install with:{C.RESET}")
-                print(f"  ollama pull {fb}")
-                return None
-        else:
-            print(f"{C.RED}✗ Ollama error: {e}{C.RESET}")
+    def post_and_resolve(fallback_label: str = "") -> requests.Response | None:
+        label = f" {fallback_label}" if fallback_label else ""
+        if verbose:
+            _verbose_log_event(f"nli verbose: Ollama request POST {url}{label}", payload)
+        try:
+            r = requests.post(url, json=payload, timeout=120)
+        except requests.ConnectionError:
+            print(f"{C.RED}✗ Cannot connect to Ollama at {config['ollama_url']}{C.RESET}")
+            print(f"  Start it with: ollama serve")
             return None
+        if not r.ok and verbose:
+            _verbose_log_error_response(r, url)
+        try:
+            r.raise_for_status()
+        except requests.HTTPError:
+            return r
+        return r
 
-    raw = resp.json().get("response", "").strip()
+    resp = post_and_resolve()
+    if resp is None:
+        return None
+    if resp.status_code >= 400:
+        try:
+            resp.raise_for_status()
+        except requests.HTTPError as e:
+            if "model" in str(e).lower() or resp.status_code == 404:
+                fb = (config.get("fallback_model") or "").strip()
+                if not fb:
+                    print(f"{C.RED}✗ Model '{config['model']}' not found. Install with:{C.RESET}")
+                    print(f"  ollama pull {config['model']}")
+                    return None
+                print(
+                    f"{C.YELLOW}Model '{config['model']}' not found. Trying fallback: {fb}{C.RESET}"
+                )
+                payload["model"] = fb
+                resp2 = post_and_resolve("(fallback model)")
+                if resp2 is None:
+                    return None
+                if resp2.status_code >= 400:
+                    try:
+                        resp2.raise_for_status()
+                    except requests.HTTPError:
+                        print(f"{C.RED}✗ Fallback model also failed. Install with:{C.RESET}")
+                        print(f"  ollama pull {fb}")
+                        return None
+                resp = resp2
+            else:
+                print(f"{C.RED}✗ Ollama error: {e}{C.RESET}")
+                return None
+
+    body = resp.json()
+    if verbose:
+        _verbose_log_event(f"nli verbose: Ollama response POST {url}", body)
+    raw = body.get("response", "").strip()
     return parse_model_json_response(raw)
 
 
-def build_static_context(
+def prepare_context(
     read_root: Path | None,
     directory_access: bool,
     path_strings: list[str],
-) -> tuple[str, list[str]]:
-    """Tree under read_root; @file blocks under root or explicit paths if no root."""
-    warnings: list[str] = []
-    if read_root is None and directory_access:
-        warnings.append(
-            "directory_access is on but explore_root is empty; "
-            "set explore_root (e.g. cwd) or use --dir. Skipping tree."
-        )
+) -> tuple[str, list[str], ToolRoots | None]:
+    """
+    Directory trees (when enabled), @ file/dir attachments, and merged ToolRoots
+    for exploration. Warnings include @ skips and missing tree targets.
+    """
+    reserved = {PRIMARY_LABEL} if read_root is not None else set()
+    at_block, at_warnings, extra_roots = process_at_paths(path_strings, reserved)
+    warnings: list[str] = list(at_warnings)
+    tool_roots = build_tool_roots(read_root, extra_roots, warnings)
 
     parts: list[str] = []
-    if read_root is not None and directory_access:
-        parts.append(build_tree_snapshot(read_root))
-    block, w = load_at_files(read_root, path_strings)
-    warnings.extend(w)
-    if block:
-        parts.append(block)
-    return "\n\n".join(p for p in parts if p), warnings
+    if directory_access:
+        if tool_roots is not None:
+            for label, p in tool_roots.by_label.items():
+                parts.append(build_tree_snapshot(p, root_label=label))
+        else:
+            warnings.append(
+                "directory_access is on but there is no read root "
+                "(set explore_root or --dir) and no @ directory paths; skipping tree."
+            )
+
+    if at_block:
+        parts.append(at_block)
+
+    return "\n\n".join(p for p in parts if p), warnings, tool_roots
 
 
 def run_explore_loop(
     initial_user_prompt: str,
-    read_root: Path,
+    tool_roots: ToolRoots,
     config: dict,
     *,
     show_thinking: bool,
 ) -> dict | None:
     """Multi-step read-only tools until model returns command, or step cap."""
     max_steps = int(config.get("max_explore_steps", 15))
-    system = exploration_system_prompt(str(read_root.resolve()))
+    roots_block = format_read_roots_for_prompt(tool_roots)
+    system = exploration_system_prompt(roots_block)
     conversation = initial_user_prompt
 
     for step in range(max_steps):
@@ -230,7 +289,7 @@ def run_explore_loop(
 
         tools = result.get("tools")
         if isinstance(tools, list) and len(tools) > 0:
-            tool_out = run_tools(read_root, tools)
+            tool_out = run_tools(tool_roots, tools)
             if show_thinking:
                 for i, t in enumerate(tools):
                     if isinstance(t, dict):
@@ -238,14 +297,24 @@ def run_explore_loop(
                         p = t.get("path", ".")
                         if not isinstance(p, str):
                             p = str(p)
-                        print(f"\n  {C.DIM}⋯ {name} path={p!r}{C.RESET}")
+                        rr = t.get("root")
+                        if isinstance(rr, str) and rr.strip():
+                            rs = rr.strip()
+                        else:
+                            rs = tool_roots.default_label
+                        print(
+                            f"\n  {C.DIM}⋯ {name} root={rs!r} path={p!r}{C.RESET}"
+                        )
                     else:
                         print(f"\n  {C.DIM}⋯ tool #{i} (invalid entry){C.RESET}")
             dump = json.dumps(result, ensure_ascii=False)
+            remaining = max_steps - step - 1
             conversation += (
                 f"\n\nAssistant JSON: {dump}\n\nTool results:\n{tool_out}\n\n"
-                "Respond with one JSON object only: either more tools "
-                '(list_dir, read_file) or final {"command","explanation"}.'
+                f"Step {step + 1}/{max_steps} ({remaining} remaining). "
+                "Respond with ONE JSON object. Prefer the final "
+                '{"command","explanation"} now unless you truly lack '
+                "information. Otherwise use more tools (list_dir, read_file)."
             )
             continue
 
@@ -375,7 +444,7 @@ def run_interactive_session(
 
     while True:
         if need_generation:
-            static_block, ctx_warnings = build_static_context(
+            static_block, ctx_warnings, tool_roots = prepare_context(
                 read_root, directory_access, at_paths
             )
             for w in ctx_warnings:
@@ -389,10 +458,10 @@ def run_interactive_session(
             )
             user_prompt = _attach_static_context(static_block, body)
 
-            if read_root is not None and not refinement_notes:
+            if tool_roots is not None and not refinement_notes:
                 result = run_explore_loop(
                     user_prompt,
-                    read_root,
+                    tool_roots,
                     config,
                     show_thinking=show_exploration_thinking,
                 )
@@ -492,10 +561,16 @@ def run_interactive_session(
 
 
 def main():
+    try:
+        _version = importlib.metadata.version("nli-cli")
+    except importlib.metadata.PackageNotFoundError:
+        _version = "0.0.0-dev"
+
     parser = argparse.ArgumentParser(
         description="Natural Language Interface for your shell",
         usage="nli [options] <natural language request>",
     )
+    parser.add_argument("--version", action="version", version=f"nli {_version}")
     parser.add_argument("query", nargs="*", help="Natural language command description")
     parser.add_argument("--explain", "-e", action="store_true", help="Show explanation of the command")
     parser.add_argument(
@@ -508,6 +583,12 @@ def main():
     parser.add_argument("--set", nargs=2, metavar=("KEY", "VALUE"), help="Set a config value")
     parser.add_argument("--model", "-m", help="Override model for this query")
     parser.add_argument("--no-color", action="store_true", help="Disable colored output")
+    parser.add_argument(
+        "--verbose",
+        "-v",
+        action="store_true",
+        help="Log full Ollama request/response JSON to stderr",
+    )
     parser.add_argument(
         "--explore-root",
         "--dir",
@@ -556,7 +637,6 @@ def main():
             print(f"Unknown config key: {key}")
             print(f"Valid keys: {', '.join(DEFAULT_CONFIG.keys())}")
             sys.exit(1)
-        # Type-cast to match default
         default_val = DEFAULT_CONFIG[key]
         if isinstance(default_val, bool):
             value = value.lower() in ("true", "1", "yes")
@@ -564,8 +644,9 @@ def main():
             value = int(value)
         elif isinstance(default_val, float):
             value = float(value)
-        config[key] = value
-        save_config(config)
+        user_conf = _read_user_config_file()
+        user_conf[key] = value
+        save_config(user_conf)
         return
 
     # Query
@@ -575,6 +656,8 @@ def main():
 
     if args.model:
         config["model"] = args.model
+    if args.verbose:
+        config["verbose"] = True
 
     raw_prompt = " ".join(args.query)
     cleaned_query, at_paths = parse_at_paths(raw_prompt)

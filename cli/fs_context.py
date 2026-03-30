@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 # Caps (keep prompts bounded)
@@ -13,14 +14,48 @@ MAX_LIST_DIR_ENTRIES = 100
 MAX_FILE_BYTES = 80_000
 MAX_TOOL_OUTPUT_BYTES = 120_000
 
+PRIMARY_LABEL = "project"
+
 AT_PATH_RE = re.compile(r"@([^\s@]+)")
+_LABEL_SAFE = re.compile(r"[^a-zA-Z0-9_]+")
+
+
+@dataclass(frozen=True)
+class ToolRoots:
+    """Labeled filesystem roots for list_dir / read_file tools."""
+
+    by_label: dict[str, Path]
+    default_label: str
+    primary_label: str | None
+
+
+def _basename_label(path: Path) -> str:
+    name = path.name or path.resolve().name
+    if not name:
+        return "root"
+    s = _LABEL_SAFE.sub("_", name).strip("_")
+    return s if s else "root"
+
+
+def _alloc_label(path: Path, used: set[str]) -> str:
+    base = _basename_label(path)
+    if base not in used:
+        used.add(base)
+        return base
+    n = 2
+    while f"{base}_{n}" in used:
+        n += 1
+    label = f"{base}_{n}"
+    used.add(label)
+    return label
 
 
 def resolve_explore_root(config_value: str, cli_override: str | None) -> Path | None:
     """
-    Empty string = no read root (no tree or exploration tools). @paths in the
-    query are still loaded as explicit files (cwd-relative or absolute).
-    'cwd' or '.' = process cwd as read root.
+    Empty string = no primary read root labeled "project". @ paths are always
+    resolved explicitly (cwd-relative or absolute); directory @ paths can still
+    add labeled roots and enable exploration when present.
+    'cwd' or '.' = process cwd as primary read root.
     Otherwise expanduser and resolve to absolute path.
     """
     raw = (cli_override if cli_override is not None else config_value or "").strip()
@@ -41,12 +76,11 @@ def is_under_root(path: Path, root: Path) -> bool:
 
 def safe_join(root: Path, rel: str) -> Path | None:
     rel = rel.strip().replace("\\", "/")
+    if rel.startswith("/") or rel.startswith(".."):
+        return None
     if rel in ("", "."):
         target = root
     else:
-        if rel.startswith("/") or rel.startswith(".."):
-            # reject absolute and explicit parent; still block via resolve check
-            pass
         target = (root / rel).resolve()
     root_r = root.resolve()
     try:
@@ -106,44 +140,17 @@ def resolve_at_path_explicit(rel: str) -> Path | None:
     return target
 
 
-def load_at_files(root: Path | None, path_strings: list[str]) -> tuple[str, list[str]]:
-    """
-    Load @path files. With root, paths are confined under root (safe_join).
-    With root None, only the listed paths are read (cwd-relative or absolute).
-    """
-    warnings: list[str] = []
-    sections: list[str] = []
-    for rel in path_strings:
-        if root is not None:
-            target = safe_join(root, rel)
-            if target is None:
-                warnings.append(f"@ path escapes read root (skipped): {rel}")
-                continue
-        else:
-            target = resolve_at_path_explicit(rel)
-            if target is None:
-                warnings.append(f"@ path invalid (skipped): {rel!r}")
-                continue
-        if not target.is_file():
-            warnings.append(f"@ path not a file (skipped): {rel}")
-            continue
-        content, _ = read_file_bounded(target)
-        sections.append(f"#### {rel}\n```\n{content}\n```")
-    if not sections:
-        return "", warnings
-    body = "### Files (from @path in query)\n\n" + "\n\n".join(sections)
-    return body, warnings
-
-
 def build_tree_snapshot(
     root: Path,
     *,
     max_depth: int = MAX_TREE_DEPTH,
     max_entries: int = MAX_TREE_ENTRIES,
+    root_label: str | None = None,
 ) -> str:
     """Indented tree of paths under root (names only)."""
     root = root.resolve()
-    lines: list[str] = [f"(read root: {root})"]
+    tag = f"{root_label}: " if root_label else ""
+    lines: list[str] = [f"({tag}read root: {root})"]
     count = 0
 
     def walk(rel: Path, depth: int, prefix: str) -> None:
@@ -184,22 +191,30 @@ def build_tree_snapshot(
     walk(Path("."), 0, "")
     if count >= max_entries:
         lines.append("… (truncated)")
-    return "### Directory tree (read root)\n```\n" + "\n".join(lines) + "\n```"
+    heading = (
+        f"### Directory tree (root: {root_label})\n"
+        if root_label
+        else "### Directory tree (read root)\n"
+    )
+    return heading + "\n".join(lines)
 
 
-def tool_list_dir(root: Path, rel: str) -> str:
-    target = safe_join(root, rel)
+def tool_list_dir(base: Path, rel: str, *, root_label: str) -> str:
+    target = safe_join(base, rel)
     if target is None:
-        return f"ERROR: path outside read root: {rel!r}"
+        return f"ERROR: path outside root {root_label!r}: {rel!r}"
     if not target.exists():
-        return f"ERROR: does not exist: {rel!r}"
+        return f"ERROR: does not exist: root={root_label!r} path={rel!r}"
     if not target.is_dir():
-        return f"ERROR: not a directory: {rel!r}"
+        return f"ERROR: not a directory: root={root_label!r} path={rel!r}"
     try:
         names = sorted(os.listdir(target), key=str.lower)
     except OSError as e:
         return f"ERROR: {e}"
-    lines = [f"list_dir {rel!r} ({len(names)} entries, showing up to {MAX_LIST_DIR_ENTRIES}):"]
+    lines = [
+        f"list_dir root={root_label!r} path={rel!r} "
+        f"({len(names)} entries, showing up to {MAX_LIST_DIR_ENTRIES}):"
+    ]
     for n in names[:MAX_LIST_DIR_ENTRIES]:
         p = target / n
         try:
@@ -215,25 +230,29 @@ def tool_list_dir(root: Path, rel: str) -> str:
     return out
 
 
-def tool_read_file(root: Path, rel: str) -> str:
-    target = safe_join(root, rel)
+def tool_read_file(base: Path, rel: str, *, root_label: str) -> str:
+    target = safe_join(base, rel)
     if target is None:
-        return f"ERROR: path outside read root: {rel!r}"
+        return f"ERROR: path outside root {root_label!r}: {rel!r}"
     if not target.is_file():
-        return f"ERROR: not a file: {rel!r}"
+        return f"ERROR: not a file: root={root_label!r} path={rel!r}"
     content, truncated = read_file_bounded(target)
-    header = f"read_file {rel!r}" + (" (truncated)" if truncated else "")
-    out = f"{header}:\n```\n{content}\n```"
+    header = (
+        f"read_file root={root_label!r} path={rel!r}"
+        + (" (truncated)" if truncated else "")
+    )
+    out = f"{header}:\n--- BEGIN FILE ---\n{content}\n--- END FILE ---"
     if len(out) > MAX_TOOL_OUTPUT_BYTES:
         return out[:MAX_TOOL_OUTPUT_BYTES] + "\n… (truncated)"
     return out
 
 
-def run_tools(root: Path, tools: list) -> str:
-    """Execute tool dicts with keys name, path. Returns combined text."""
+def run_tools(roots: ToolRoots, tools: list) -> str:
+    """Execute tool dicts: name, path, optional root (label)."""
     if not isinstance(tools, list):
         return "ERROR: tools must be a list"
     parts: list[str] = []
+    valid = ", ".join(sorted(roots.by_label))
     for i, t in enumerate(tools):
         if not isinstance(t, dict):
             parts.append(f"tool {i}: ERROR: not an object")
@@ -242,10 +261,130 @@ def run_tools(root: Path, tools: list) -> str:
         path = t.get("path", ".")
         if not isinstance(path, str):
             path = str(path)
+        raw_root = t.get("root")
+        if isinstance(raw_root, str) and raw_root.strip():
+            label = raw_root.strip()
+        else:
+            label = roots.default_label
+        if label not in roots.by_label:
+            parts.append(
+                f"ERROR: unknown root {label!r} (valid: {valid})"
+            )
+            continue
+        base = roots.by_label[label]
         if name == "list_dir":
-            parts.append(tool_list_dir(root, path))
+            parts.append(tool_list_dir(base, path, root_label=label))
         elif name == "read_file":
-            parts.append(tool_read_file(root, path))
+            parts.append(tool_read_file(base, path, root_label=label))
         else:
             parts.append(f"ERROR: unknown tool {name!r}")
     return "\n\n".join(parts)
+
+
+def process_at_paths(
+    path_strings: list[str],
+    reserved_labels: set[str] | None = None,
+) -> tuple[str, list[str], dict[str, Path]]:
+    """
+    Resolve @ paths explicitly (cwd-relative or absolute). Attach file contents;
+    register directories as extra labeled roots (caller merges with primary).
+
+    *reserved_labels* prevents collisions with labels the caller already owns
+    (e.g. ``{"project"}`` when a primary read root exists).
+
+    Returns (static_markdown_block, warnings, extra_roots label -> resolved dir).
+    """
+    warnings: list[str] = []
+    file_sections: list[str] = []
+    dir_sections: list[str] = []
+    extra_roots: dict[str, Path] = {}
+    label_used: set[str] = set(reserved_labels) if reserved_labels else set()
+
+    for rel in path_strings:
+        target = resolve_at_path_explicit(rel)
+        if target is None:
+            warnings.append(f"@ path invalid (skipped): {rel!r}")
+            continue
+        try:
+            if not target.exists():
+                warnings.append(f"@ path does not exist (skipped): {rel}")
+                continue
+        except OSError as e:
+            warnings.append(f"@ path inaccessible (skipped): {rel} ({e})")
+            continue
+
+        if target.is_file():
+            content, _ = read_file_bounded(target)
+            file_sections.append(f"#### {rel}\n--- BEGIN FILE ---\n{content}\n--- END FILE ---")
+            continue
+
+        if target.is_dir():
+            rp = target.resolve()
+            label = _alloc_label(rp, label_used)
+            extra_roots[label] = rp
+            listing = tool_list_dir(rp, ".", root_label=label)
+            dir_sections.append(f"#### @{rel} (read root `{label}`)\n--- BEGIN LISTING ---\n{listing}\n--- END LISTING ---")
+            continue
+
+        warnings.append(f"@ path not a file or directory (skipped): {rel}")
+
+    parts: list[str] = []
+    if file_sections:
+        parts.append("### Files (from @path in query)\n\n" + "\n\n".join(file_sections))
+    if dir_sections:
+        parts.append(
+            "### Directories (from @path in query)\n\n" + "\n\n".join(dir_sections)
+        )
+    return "\n\n".join(parts), warnings, extra_roots
+
+
+def build_tool_roots(
+    primary: Path | None,
+    extra_from_at: dict[str, Path],
+    warnings: list[str],
+) -> ToolRoots | None:
+    """
+    Merge configured read root (`project`) with @ directory roots. Dedupe by
+    resolved path. Returns None if no roots (no exploration).
+    """
+    by_label: dict[str, Path] = {}
+    resolved_seen: set[Path] = set()
+
+    if primary is not None:
+        pr = primary.resolve()
+        by_label[PRIMARY_LABEL] = pr
+        resolved_seen.add(pr)
+
+    for label, pth in extra_from_at.items():
+        rp = pth.resolve()
+        if rp in resolved_seen:
+            warnings.append(
+                f"@ directory same as existing read root (skipped as extra): {rp}"
+            )
+            continue
+        by_label[label] = rp
+        resolved_seen.add(rp)
+
+    if not by_label:
+        return None
+
+    if PRIMARY_LABEL in by_label:
+        default_label = PRIMARY_LABEL
+    elif len(by_label) == 1:
+        default_label = next(iter(by_label))
+    else:
+        default_label = next(iter(by_label))
+
+    primary_label = PRIMARY_LABEL if primary is not None else None
+    return ToolRoots(
+        by_label=by_label,
+        default_label=default_label,
+        primary_label=primary_label,
+    )
+
+
+def format_read_roots_for_prompt(roots: ToolRoots) -> str:
+    lines = ["READ_ROOTS (tools may only read inside these directories):"]
+    for label, p in roots.by_label.items():
+        lines.append(f"  {label}: {p.resolve()}")
+    return "\n".join(lines)

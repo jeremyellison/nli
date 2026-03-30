@@ -15,8 +15,7 @@ SYSTEM_PROMPT = (
     "underscores, or hyphens in name (e.g. <path>, <hostname>). Do not use "
     "angle-bracket placeholders for shell redirection or here-docs; prefer "
     "real flags and literals when you know them. "
-    "On follow-up or refinement requests, still reply with only that same JSON "
-    "shape; no prose outside the JSON object."
+    "IMPORTANT: All responses must only contain the JSON object with no prose outside the JSON object."
 )
 
 KNOWN_SHELL_NAMES = frozenset(
@@ -61,21 +60,31 @@ def full_system_prompt() -> str:
 
 
 EXPLORATION_SUFFIX = (
-    "READ_ROOT below is the only directory you may read with tools. Tool paths are "
-    'relative to READ_ROOT (use "." for the root). '
+    "READ_ROOTS below list every directory you may read with tools. Each tool path is "
+    'relative to the root named by "root" (use "." for that root\'s top level). '
+    'Include "root" with the label from READ_ROOTS (e.g. "project"). '
+    "If only one root is listed, you may omit \"root\" and it defaults to that root. "
+    "If multiple roots are listed, set \"root\" on each tool to the label you are reading "
+    '(e.g. \"project\" for the main repo root when shown). Omit \"root\" only to use the '
+    "default root (the project root when present, otherwise the single listed root). "
     "You may respond with ONE JSON object only (no markdown, no code fences). "
-    'Either (1) explore: {"thinking":"brief reasoning","tools":[{"name":"list_dir","path":"."},'
-    '{"name":"read_file","path":"relative/path"}]} '
+    'Either (1) explore: {"thinking":"brief reasoning","tools":['
+    '{"name":"list_dir","root":"project","path":"."},'
+    '{"name":"read_file","root":"project","path":"relative/path"}]} '
     'or (2) final: {"thinking":"brief reasoning","command":"shell command","explanation":"why"}. '
     "Use tools only when you must inspect files not already provided in the user message. "
-    "Prefer emitting the final command as soon as you can. "
-    'The "thinking" key is optional but recommended before tools or final command.'
+    "Prefer emitting the final command, if you are confident you have enough context. "
+    "Do not keep exploring after you already have the information you need. "
+    "If you are using list_dir or read_file, you must use 'tools' not 'command in the final json object. "
+    'The "thinking" key is optional but recommended before tools or final command. '
+    'IMPORTANT: never use list_dir or read_file in the command field, they should only be used within the tools array. '
+    'When exploring, prefer README files to understand the project structure and build/run instructions.'
 )
 
 
-def exploration_system_prompt(read_root: str) -> str:
+def exploration_system_prompt(read_roots_block: str) -> str:
     base = full_system_prompt()
     return (
-        f"{base}\n\n{EXPLORATION_SUFFIX}\nREAD_ROOT: {read_root}\n"
+        f"{base}\n\n{EXPLORATION_SUFFIX}\n{read_roots_block}\n"
         'Valid tool names: "list_dir", "read_file".'
     )
