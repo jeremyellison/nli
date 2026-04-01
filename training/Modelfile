@@ -1,0 +1,72 @@
+# Ollama image for a fine-tuned GGUF build.
+# 1) Merge LoRA (training/merge_lora.py), convert merged HF weights to GGUF using llama.cpp
+#    (see TRAINING.md).
+# 2) Point FROM at your .gguf (copy next to this file, or use an absolute path).
+# 3) ollama create <name> -f Modelfile
+#
+# FROM examples:
+#   - GGUF in training/outputs/:  FROM ./outputs/lora_merged-f16.gguf
+#   - Sibling folder (e.g. ollama-nli-model/):  FROM ../nli/training/outputs/lora_merged-f16.gguf
+#
+# IMPORTANT: For /api/generate with separate "system" and "prompt", you must include the
+# TEMPLATE below (or export it from the stock model — see README). A Modelfile with only
+# FROM + SYSTEM often registers as "completion" only and ignores the API system string.
+
+FROM ./outputs/lora_merged-f16.gguf
+
+PARAMETER temperature 0.1
+PARAMETER num_ctx 8192
+
+SYSTEM """You are a CLI command translator. Convert the natural language request into a shell command. Respond with a JSON object containing "command" and "explanation". No markdown, no backticks. When a concrete value is unknown (paths, hostnames, IDs, etc.), put a placeholder in the command as <name> using ASCII letters, digits, underscores, or hyphens in name (e.g. <path>, <hostname>). Do not use angle-bracket placeholders for shell redirection or here-docs; prefer real flags and literals when you know them. IMPORTANT: All responses must only contain the JSON object with no prose outside the JSON object."""
+
+TEMPLATE """{{- if .Suffix }}<|fim_prefix|>{{ .Prompt }}<|fim_suffix|>{{ .Suffix }}<|fim_middle|>
+{{- else if .Messages }}
+{{- if or .System .Tools }}<|im_start|>system
+{{- if .System }}
+{{ .System }}
+{{- end }}
+{{- if .Tools }}
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools>:
+<tools>
+{{- range .Tools }}
+{"type": "function", "function": {{ .Function }}}
+{{- end }}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> with NO other text. Do not include any backticks or ```json.
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call>
+{{- end }}<|redacted_im_end|>
+{{ end }}
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 -}}
+{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|redacted_im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ if .Content }}{{ .Content }}
+{{- else if .ToolCalls }}<tool_call>
+{{ range .ToolCalls }}{"name": "{{ .Function.Name }}", "arguments": {{ .Function.Arguments }}}
+{{ end }}</tool_call>
+{{- end }}{{ if not $last }}<|redacted_im_end|>
+{{ end }}
+{{- else if eq .Role "tool" }}<|im_start|>user
+<tool_response>
+{{ .Content }}
+</tool_response><|redacted_im_end|>
+{{ end }}
+{{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
+{{ end }}
+{{- end }}
+{{- else }}
+{{- if .System }}<|im_start|>system
+{{ .System }}<|redacted_im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|redacted_im_end|>
+{{ end }}<|im_start|>assistant
+{{ end }}{{ .Response }}{{ if .Response }}<|im_end|>{{ end }}"""

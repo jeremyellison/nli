@@ -47,6 +47,40 @@ nli list files larger than 100mb
 
 If you are not on macOS/Homebrew, install Ollama from the download page above, then run the same `ollama serve`, `ollama pull ...`, and `pip install .` steps.
 
+## Fine-tuned model in Ollama (GGUF)
+
+Training and export are documented in **[TRAINING.md](TRAINING.md)** (merge LoRA → GGUF via llama.cpp → `ollama create`). A few lessons from getting custom weights to behave like **`qwen2.5-coder:7b-instruct`** with **`nli`**:
+
+1. **Embed the chat template in the GGUF** — When you run `convert_hf_to_gguf.py`, the log should show `Setting chat_template to ...`. That comes from **`tokenizer_config.json`** in your merged HF folder (aligned with **`Qwen/Qwen2.5-Coder-7B-Instruct`**). Re-copy **`tokenizer.json`** / **`tokenizer_config.json`** from the Hub snapshot into `training/outputs/lora_merged/` before converting if anything looks off.
+
+2. **`FROM` + `SYSTEM` alone is often not enough** — A Modelfile that only sets `FROM ./model.gguf`, `PARAMETER`, and `SYSTEM` may register in `ollama show` as **Capabilities: completion** only (not **tools** / **insert** like the stock instruct model). For **`/api/generate`** with separate **`system`** and **`prompt`**, Ollama may then **ignore the API `system` string** and only tokenize the short user line. Symptom: **`prompt_eval_count`** in the response is tiny (e.g. **~4**) while the same request against **`qwen2.5-coder:7b-instruct`** is **~150+**.
+
+3. **Fix: ship the same `TEMPLATE` as the official instruct model** — Export it and paste into your Modelfile:
+
+   ```bash
+   ollama show qwen2.5-coder:7b-instruct --template > /tmp/qwen25-coder-template.txt
+   ```
+
+   Copy the **`TEMPLATE """..."""`** block into your Modelfile next to **`FROM`**, then run **`ollama create <name> -f Modelfile`** again.
+
+4. **Sanity check** — Same JSON body to **`/api/generate`** for baseline vs your tag; **`prompt_eval_count`** should be in the **same ballpark**. Example:
+
+   ```bash
+   curl -s http://localhost:11434/api/generate -H "Content-Type: application/json" -d @- <<'EOF' | jq '{prompt_eval_count, response: .response[:120]}'
+   {
+     "model": "my-nli-model",
+     "prompt": "stop all docker processes",
+     "system": "You are a CLI command translator...",
+     "stream": false,
+     "options": { "temperature": 0.1, "num_predict": 256 }
+   }
+   EOF
+   ```
+
+5. **Modelfile in this repo** — **[training/Modelfile.example](training/Modelfile.example)** matches the layout we use next to the repo (full **`SYSTEM`** + **`TEMPLATE`**). Adjust **`FROM`**: e.g. **`FROM ./outputs/lora_merged-f16.gguf`** when the Modelfile lives under **`training/`**, or **`FROM ../nli/training/outputs/lora_merged-f16.gguf`** when the Modelfile lives in a sibling folder such as **`ollama-nli-model/`** with the repo cloned beside it.
+
+6. **`nli` and exploration** — The tool loop uses a **long** system prompt (see **`cli/context.py`**). Your LoRA was trained on the shorter **`SYSTEM_PROMPT`** + JSON; for fair tests of the adapter, use **`nli --set explore_root ''`** and **`nli --set directory_access false`**, or compare with **`training/benchmark_ollama.py`**.
+
 ## Configuration
 
 Defaults live in code; you can override them with **`~/.config/nli/config.yaml`** (the directory is auto-created when you run `--set`).
