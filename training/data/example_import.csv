@@ -1,4 +1,4 @@
-id,request,command,explanation
+id,user input,command,explanation
 docker_prune_all,clean up all unused docker resources including volumes,docker system prune -a --volumes -f,"Removes all stopped containers, unused networks, dangling and unreferenced images, and volumes without prompting for confirmation."
 sed_delete_blank_lines,strip out all empty lines from this log file,sed '/^$/d' <application.log>,Deletes every blank line from the specified log file by matching lines with no content between start and end anchors.
 kubectl_exec_shell,get a shell inside the running api pod,kubectl exec -it <pod-name> -n <namespace> -- /bin/sh,Opens an interactive shell session inside the specified pod and namespace.
@@ -10,7 +10,7 @@ terraform_destroy_target,tear down only the staging load balancer,terraform dest
 gh_issue_list_labels,list all open bugs assigned to me,gh issue list --assignee @me --label bug --state open,Queries GitHub for open issues labeled bug that are assigned to the authenticated user.
 docker_compose_logs_service,follow logs from the celery worker service only,docker compose logs -f --tail 100 celery-worker,Streams the last 100 log lines from the celery-worker service and continues following new output.
 rsync_dry_run,preview what rsync would transfer without actually copying,rsync -avzn <source-dir>/ <user>@<host>:<dest-dir>/,Performs a verbose dry run showing which files would be synchronized without making any changes.
-jq_update_field,change the version field to 2.0.0 in package metadata,"jq '.version = \2.0.0\""' <metadata.json> > tmp && mv tmp <metadata.json>""",Updates the version key in the JSON file using jq and writes back via a temp file to avoid truncation.
+jq_update_field,change the version field to 2.0.0 in package metadata,"jq '.version = ""2.0.0""' <metadata.json> > tmp && mv tmp <metadata.json>",Updates the version key in the JSON file using jq and writes back via a temp file to avoid truncation.
 grep_context_lines,find all error lines with 3 lines of surrounding context,grep -n -C 3 'ERROR' <logfile>,Searches for ERROR occurrences showing 3 lines before and after each match with line numbers.
 tar_create_exclude,archive the project but skip the .git and node_modules folders,tar -czf <project.tar.gz> --exclude='.git' --exclude='node_modules' <project-dir>/,Creates a compressed tarball of the project directory while excluding version control and dependency folders.
 aws_ec2_describe_running,get all running EC2 instance IDs and their types,"aws ec2 describe-instances --filters Name=instance-state-name,Values=running --query 'Reservations[].Instances[].[InstanceId,InstanceType]' --output table",Queries AWS for running instances and displays their IDs and types in a formatted table.
@@ -77,14 +77,14 @@ docker_compose_down_volumes,stop the stack and destroy all associated volumes,do
 terraform_fmt,auto-format all terraform files in the current directory,terraform fmt -recursive,Rewrites all .tf files in the directory tree to the canonical Terraform style.
 git_tag_annotated,create an annotated release tag,git tag -a v3.2.0 -m 'Release 3.2.0 with billing improvements',"Creates a signed tag object with a message, suitable for marking releases."
 rsync_ssh_port,sync files over SSH on a non-standard port,rsync -avz -e 'ssh -p <port>' <source>/ <user>@<host>:<dest>/,Uses the specified SSH port for the rsync transport layer.
-jq_select_filter,filter JSON array for entries where status is active,"jq '[.[] | select(.status == \active\"")]' <data.json>""",Selects and returns only array elements whose status field equals active.
+jq_select_filter,filter JSON array for entries where status is active,"jq '[.[] | select(.status == ""active"")]' <data.json>",Selects and returns only array elements whose status field equals active.
 wget_recursive_depth,download a website to a depth of 2 levels,wget -r -l 2 <url>,Recursively downloads pages up to 2 links deep from the starting URL.
 gh_repo_clone,clone a GitHub repository by its short name,gh repo clone <owner>/<repo>,Clones the specified repository using GitHub CLI authentication and defaults.
 grep_regex_email,find all email addresses in a file,"grep -oE '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}' <file>",Extracts strings matching a basic email address pattern from the file.
 docker_network_ls,list all docker networks,docker network ls,"Displays all Docker networks including bridge, host, and custom networks."
 chmod_recursive_files,set 644 permissions on all files but not directories,find <dir> -type f -exec chmod 644 {} +,"Finds all regular files under the directory and sets read-write for owner, read-only for group and others."
 kubectl_logs_previous,get logs from the previous crashed instance of a pod,kubectl logs <pod-name> -n <namespace> --previous,Retrieves stdout logs from the previously terminated container instance in the pod.
-aws_lambda_invoke,invoke a Lambda function and save the output,"aws lambda invoke --function-name <function-name> --payload '{\key\"":\""value\""}' <output.json>""",Synchronously invokes the Lambda function with a JSON payload and writes the response to a file.
+aws_lambda_invoke_payload,invoke a lambda function synchronously with a JSON payload,"aws lambda invoke --function-name <function-name> --payload '{""key"":""value""}' <output.json>",Triggers the serverless function immediately and saves the returned output to a local file.
 npm_cache_clean,clear the entire npm cache,npm cache clean --force,Forcefully removes all cached packages from the local npm cache directory.
 git_remote_add,add a new remote called upstream,git remote add upstream <repo-url>,Registers a new remote repository reference named upstream pointing to the specified URL.
 sed_insert_first_line,add a shebang line at the top of a script,sed -i '1i #!/usr/bin/env bash' <script.sh>,Inserts the shebang line as the very first line of the file.
@@ -108,7 +108,7 @@ docker_inspect_format,get the IP address of a running container,docker inspect -
 kubectl_create_secret,create a kubernetes secret from literal values,kubectl create secret generic <secret-name> --from-literal=DB_PASS=<password> -n <namespace>,Creates an opaque secret with the specified key-value pair in the given namespace.
 curl_timeout,set a connection and max time limit on a request,curl --connect-timeout 5 --max-time 30 <url>,Aborts if the connection is not established within 5 seconds or the total time exceeds 30 seconds.
 terraform_state_list,list all resources tracked in terraform state,terraform state list,Outputs the address of every resource currently managed in the Terraform state file.
-awk_line_number,add line numbers to the output,"awk '{print NR\: \""$0}' <file>""",Prepends each line with its line number followed by a colon and space.
+awk_prepend_line_numbers,add line numbers to the beginning of each line,"awk '{print NR "": "" $0}' <file>",Uses the built-in Number of Records variable to prefix the original line content.
 docker_compose_exec,run a one-off command inside a running compose service,docker compose exec <service> <command>,Executes a command inside the specified running service container without starting a new one.
 rsync_compress_only,sync only and skip files that already match,rsync -avz --ignore-existing <source>/ <dest>/,Transfers files but skips any that already exist on the destination regardless of modification time.
 gh_workflow_run,manually trigger a GitHub Actions workflow,gh workflow run <workflow-name> --ref <branch>,Dispatches a workflow_dispatch event to the specified workflow on the given branch.
@@ -136,7 +136,7 @@ find_duplicates_md5,find duplicate files by comparing checksums,find <dir> -type
 awk_multiple_delimiters,parse a file that uses both commas and semicolons as delimiters,"awk -F'[,;]' '{print $1, $3}' <file>",Splits each line on either comma or semicolon and prints the first and third fields.
 kubectl_top_nodes,check CPU and memory usage across all cluster nodes,kubectl top nodes,Displays current resource consumption metrics for every node in the cluster.
 docker_compose_build_no_cache,rebuild all images from scratch ignoring cache,docker compose build --no-cache,Forces a full rebuild of every service image without using any cached layers.
-curl_graphql,send a GraphQL query to an API,"curl -X POST <graphql-url> -H 'Content-Type: application/json' -d '{\query\"":\""{users{id name}}\""}'""",Posts a GraphQL query as a JSON payload and returns the API response.
+curl_graphql_query,send a GraphQL query via POST request,"curl -X POST <graphql-url> -H 'Content-Type: application/json' -d '{""query"":""{users{id name}}""}'",Submits a JSON payload containing a GraphQL query structure to the specified endpoint.
 rsync_checksum,sync using checksums instead of timestamps,rsync -avzc <source>/ <dest>/,Compares files by checksum rather than modification time for more reliable synchronization.
 git_submodule_update,initialize and update all submodules recursively,git submodule update --init --recursive,Clones missing submodules and checks out the commit recorded in the parent repository.
 npm_outdated_json,get outdated packages in JSON format for scripting,npm outdated --json > <outdated.json>,Outputs a machine-readable JSON report of packages with available updates.
@@ -175,7 +175,7 @@ rsync_include_exclude,sync only specific file types,rsync -avz --include='*.log'
 git_commit_amend,add forgotten changes to the last commit,git add <file> && git commit --amend --no-edit,Stages the file and amends the previous commit without changing the commit message.
 aws_ec2_stop,stop a running EC2 instance,aws ec2 stop-instances --instance-ids <instance-id>,"Sends a stop signal to the specified instance, which enters the stopping state."
 find_iname,find files with a case-insensitive name match,find . -iname '*readme*',Locates files matching readme in any case combination.
-awk_transpose,transpose rows and columns of a matrix file,"awk '{for(i=1;i<=nf;i++) a[i]=a[i]\ \""$i} end {for(i in a) print a[i]}' <matrix.txt>""",Rotates the data so rows become columns and vice versa.
+awk_transpose_columns,transpose rows and columns in a data file,"awk '{for(i=1;i<=NF;i++) a[i]=a[i] "" "" $i} END {for(i in a) print a[i]}' <matrix.txt>",Accumulates each column into an array index and prints them out to swap the axes of the data.
 docker_save,export an image to a tar file for offline transfer,docker save -o <image.tar> <image>:<tag>,Serializes the image layers and metadata into a portable tar archive.
 sed_trim_whitespace,remove leading and trailing whitespace from each line,sed 's/^[[:space:]]*//;s/[[:space:]]*$//' <file>,Strips both leading and trailing whitespace characters from every line.
 kubectl_get_secret_decoded,decode a base64-encoded secret value,kubectl get secret <name> -n <namespace> -o jsonpath='{.data.<key>}' | base64 -d,Extracts the raw secret value by decoding the base64-encoded data field.
@@ -184,14 +184,14 @@ git_log_file,see the full history of a single file,git log --follow -p -- <file>
 curl_rate_limit,add a delay between multiple requests,curl --rate 2/s <url-pattern>[1-100],Limits requests to 2 per second when expanding URL ranges to avoid overwhelming the server.
 docker_load,import an image from a tar file,docker load -i <image.tar>,Loads an image archive created by docker save back into the local image store.
 helm_uninstall,remove a helm release from the cluster,helm uninstall <release-name> -n <namespace>,Deletes all Kubernetes resources associated with the named release.
-jq_env_var,use an environment variable in a jq filter,"jq --arg name \$USER\"" '.users[] | select(.name == $name)' <data.json>""",Passes the USER environment variable into jq and filters matching entries.
+jq_pass_argument,pass a bash variable into jq as a string argument,"jq --arg name ""$USER"" '.users[] | select(.name == $name)' <data.json>",Safely injects shell variables into the JSON processor without risking injection vulnerabilities.
 kubectl_label_node,add a label to a cluster node,kubectl label node <node-name> env=production,Attaches the env=production label to the specified node for scheduling purposes.
 aws_route53_list,list all hosted zones in Route53,"aws route53 list-hosted-zones --query 'HostedZones[].[Name,Id]' --output table",Displays all DNS hosted zones with their names and IDs in a formatted table.
 find_delete,find and delete files older than 30 days,find <dir> -type f -mtime +30 -delete,Removes regular files whose modification time exceeds 30 days.
 git_bisect_run,automate bisect with a test script,git bisect start HEAD <good-commit> && git bisect run <test-script.sh>,Automatically binary-searches commits using the exit code of the test script to find the regression.
 docker_compose_scale,run 3 instances of a service,docker compose up -d --scale <service>=3,Starts three replicas of the specified service in detached mode.
 sed_print_between,print lines between two patterns,"sed -n '/START/,/END/p' <file>",Outputs only the lines between and including the START and END marker patterns.
-awk_split_string,split a field on a delimiter and print parts,"awk -F, '{split($2,a,\:\""); print a[1]}' <file>""",Splits the second comma-delimited field on colons and prints the first resulting element.
+awk_split_string,split the second field by a colon and print the first part,"awk -F, '{split($2,a,"":""); print a[1]}' <file>",Uses the built-in split function to divide a string into an array based on a custom delimiter.
 kubectl_cordon,mark a node as unschedulable,kubectl cordon <node-name>,Prevents new pods from being scheduled onto the node while leaving existing pods running.
 curl_certificate_info,view the TLS certificate details of a server,curl -vI --stderr - <https-url> 2>&1 | grep -A6 'Server certificate',Connects with verbose output and extracts the server certificate information block.
 rsync_progress,show per-file transfer progress,rsync -avz --progress <source>/ <user>@<host>:<dest>/,Displays transfer speed and completion percentage for each file during synchronization.
@@ -205,7 +205,7 @@ aws_cloudformation_list,list all CloudFormation stacks,aws cloudformation list-s
 find_user_owned,find all files owned by a specific user,find / -user <username> -type f 2>/dev/null,"Locates every regular file owned by the specified user, suppressing permission errors."
 sed_extract_between_tags,extract content between XML tags,sed -n 's/.*<name>\\(.*\\)<\\/name>.*/\\1/p' <file.xml>,Captures and prints only the text content between opening and closing name tags.
 docker_commit,create an image from a modified container,docker commit <container> <image>:<tag>,Saves the container's current filesystem state as a new image with the specified tag.
-awk_json_to_tsv,convert simple JSON lines to TSV,"awk -F'\' '{print $4\""\\t\""$8}' <file.jsonl>""",Extracts fields from simple JSON-lines format using quote-based field splitting.
+awk_print_tab_separated,print the 4th and 8th columns separated by a tab character,"awk -F' ' '{print $4 ""\t"" $8}' <file.jsonl>",Overrides the default output field separator locally for specific fields.
 git_merge_no_ff,merge a branch preserving the merge commit,git merge --no-ff <branch>,Creates an explicit merge commit even when a fast-forward merge would be possible.
 kubectl_patch,patch a deployment with a JSON merge patch,"kubectl patch deployment <name> -n <namespace> -p '{\""spec\"":{\""template\"":{\""spec\"":{\""containers\"":[{\""name\"":\""<container>\"",\""resources\"":{\""limits\"":{\""memory\"":\""512Mi\""}}}]}}}}'",Applies a strategic merge patch to update the memory limit of a specific container.
 curl_timing,measure connection and total response time,curl -w 'connect: %{time_connect}s\\ntotal: %{time_total}s\\n' -o /dev/null -s <url>,Outputs detailed timing information while discarding the response body.
@@ -241,7 +241,7 @@ curl_parallel,download multiple files in parallel,curl -Z -O <url1> -O <url2> -O
 git_config_global,set your global git username and email,git config --global user.name '<name>' && git config --global user.email '<email>',Configures the default identity used for all git commits across repositories.
 kubectl_annotate,add an annotation to a deployment,kubectl annotate deployment <name> description='Main API service' -n <namespace>,Attaches a descriptive annotation to the deployment's metadata.
 docker_prune_images,remove all dangling images to free disk space,docker image prune -f,Deletes images that are not tagged and not referenced by any container.
-aws_sqs_send,send a message to an SQS queue,"aws sqs send-message --queue-url <queue-url> --message-body '{\event\"":\""process\""}'""",Publishes a JSON message to the specified SQS queue.
+aws_sqs_send_json,send a JSON formatted message to an SQS queue,"aws sqs send-message --queue-url <queue-url> --message-body '{""event"":""process""}'",Pushes a structured event payload into the standard or FIFO message queue.
 helm_status,check the status of a deployed release,helm status <release-name> -n <namespace>,"Displays the deployment status, revision number, and notes for the release."
 find_broken_symlinks,locate all broken symbolic links,find <dir> -xtype l,Finds symlinks whose target no longer exists.
 sed_add_prefix,add a timestamp prefix to every line,sed 's/^/[2024-01-15] /' <logfile>,Prepends the timestamp string to the beginning of each line.
@@ -266,7 +266,7 @@ kubectl_get_all,list all resource types in a namespace,kubectl get all -n <names
 aws_s3_presign,generate a pre-signed URL for temporary access,aws s3 presign s3://<bucket>/<key> --expires-in 3600,Creates a URL that grants temporary read access to the S3 object for one hour.
 git_switch_create,create and switch to a new branch in one command,git switch -c <new-branch>,Creates a new branch from the current HEAD and checks it out immediately.
 curl_http2,force HTTP/2 for the request,curl --http2 -v <url>,Negotiates an HTTP/2 connection and shows verbose protocol details.
-jq_string_interpolation,build a formatted string from JSON fields,"jq -r '.[] | \\\(.name) (\\(.role)) - \\(.email)\""' <users.json>""",Constructs a human-readable string for each entry using field interpolation.
+jq_string_interpolation,format JSON output as plain text using string interpolation,"jq -r '.[] | ""\(.name) (\(.role)) - \(.email)""' <users.json>",Combines object properties into a single readable string per item using the raw output flag.
 terraform_providers,list all providers required by the configuration,terraform providers,Displays the provider dependency tree for the current Terraform configuration.
 docker_diff,see filesystem changes in a running container,docker diff <container>,"Lists all files that have been added, changed, or deleted relative to the base image."
 helm_install_dry_run,preview a helm install without deploying,helm install <release-name> <chart> -f <values.yaml> --dry-run,Renders templates and validates against the cluster without creating any resources.
@@ -314,7 +314,7 @@ curl_multipart,upload multiple files in a single multipart request,curl -X POST 
 rsync_exclude_pattern,exclude multiple patterns during sync,rsync -avz --exclude='*.log' --exclude='cache/' --exclude='.git/' <source>/ <dest>/,"Transfers files while skipping log files, cache directories, and git metadata."
 npm_version_patch,bump the patch version and create a git tag,npm version patch -m 'Release %s',"Increments the patch number in package.json, commits the change, and creates a version tag."
 docker_run_pid_host,share the host PID namespace with a container,docker run --pid=host <image> ps aux,"Runs the container with access to the host's process namespace, enabling host process visibility."
-jq_if_else,conditionally transform a field value,"jq '.[] | if .score >= 90 then .grade=\A\"" else .grade=\""B\"" end' <students.json>""",Assigns grade A to students scoring 90 or above and B to the rest.
+jq_conditional_update,update a field conditionally based on a numeric threshold,"jq '.[] | if .score >= 90 then .grade=""A"" else .grade=""B"" end' <students.json>",Applies if-then-else logic within the JSON tree to dynamically modify values.
 kubectl_hpa_create,set up horizontal pod autoscaling,kubectl autoscale deployment <name> --cpu-percent=70 --min=2 --max=10 -n <namespace>,Creates an HPA that scales the deployment between 2 and 10 replicas based on CPU utilization.
 git_subtree_add,add another repository as a subtree,git subtree add --prefix=<subdir> <repo-url> <branch> --squash,"Merges the remote repository into a subdirectory, squashing its history into a single commit."
 aws_ses_send_email,send an email through SES,aws ses send-email --from '<sender@example.com>' --to '<recipient@example.com>' --subject 'Alert' --text 'Server restarted',Sends a plaintext email using the Amazon SES service.
@@ -364,7 +364,7 @@ git_checkout_file,restore a single file from another branch,git checkout <branch
 aws_cf_invalidate,invalidate CloudFront cache,aws cloudfront create-invalidation --distribution-id <dist-id> --paths '/*',Creates a cache invalidation for all paths in the specified CloudFront distribution.
 find_links_count,find files with more than one hard link,find <dir> -type f -links +1,"Locates files that have multiple hard links, indicating shared inodes."
 sed_multiline_replace,replace a multi-line block of text,"sed -i '/BEGIN_BLOCK/,/END_BLOCK/c\\NEW_CONTENT' <file>",Replaces all lines between BEGIN_BLOCK and END_BLOCK inclusive with NEW_CONTENT.
-awk_coprocess,use a two-way pipe to an external process,"awk 'BEGIN{cmd=\sort -k2\""} {print | cmd} END {close(cmd)}' <file>""",Pipes each line through an external sort command using awk's coprocess mechanism.
+awk_pipe_to_command,pipe output from awk directly into an external command,"awk 'BEGIN{cmd=""sort -k2""} {print | cmd} END {close(cmd)}' <file>",Opens a shell pipe within the script to process data through an external utility before final output.
 docker_events,monitor real-time docker daemon events,docker events --filter 'type=container' --since '1h',Streams container-related events from the daemon for the last hour.
 kubectl_quota,view resource quotas in a namespace,kubectl describe resourcequota -n <namespace>,Displays the configured resource limits and current usage for the namespace.
 terraform_output_json,export all outputs as JSON for scripting,terraform output -json > <outputs.json>,Writes all Terraform outputs to a JSON file for consumption by other tools.
@@ -408,8 +408,8 @@ jq_inputs,process multiple JSON files in sequence,jq -n '[inputs]' <file1.json> 
 kubectl_get_crd,list all custom resource definitions,kubectl get crd,"Shows all CRDs installed in the cluster, typically added by operators and controllers."
 aws_ec2_run,launch a new EC2 instance,aws ec2 run-instances --image-id <ami-id> --instance-type t3.micro --key-name <key-pair> --security-group-ids <sg-id> --count 1,"Starts a single t3.micro instance with the specified AMI, key pair, and security group."
 find_xargs_stat,get detailed file stats for search results,find <dir> -name '*.conf' | xargs stat --format='%n %s %y',"Runs stat on each found config file showing name, size, and modification time."
-sed_env_variable,use shell variables inside a sed command,"sed -i \s|DB_HOST=.*|DB_HOST=${NEW_HOST}|\"" <env-file>""",Substitutes the DB_HOST line with the value of a shell variable using pipe delimiters.
-awk_split_file,split a file into multiple files based on a column value,"awk -F, '{print > $1\.csv\""}' <combined.csv>""",Writes each row to a separate file named after the first column value.
+sed_variables_double_quotes,use bash variables inside a sed replacement pattern,"sed -i ""s|DB_HOST=.*|DB_HOST=${NEW_HOST}|"" <env-file>",Uses double quotes for the command to allow the shell to expand variables before passing to sed.
+awk_write_multiple_files,split data into multiple files based on a column value,"awk -F, '{print > $1 "".csv""}' <combined.csv>",Dynamically determines the output file path per row based on the data contained within that row.
 docker_compose_events,monitor events from compose services,docker compose events --json,Streams service events in JSON format for logging and monitoring integration.
 kubectl_explain_recursive,show all nested fields for a resource,kubectl explain pod.spec --recursive,Displays the entire field hierarchy of the pod spec in a tree-like format.
 git_fsck,check repository integrity,git fsck --full,Verifies the connectivity and validity of all objects in the Git database.
@@ -434,7 +434,7 @@ git_cherry,show commits not yet merged to upstream,git cherry -v <upstream-branc
 helm_lint,validate a chart for issues,helm lint <chart-path> -f <values.yaml>,Examines the chart for possible issues and reports warnings and errors.
 npm_view,inspect metadata of a published package,npm view <package-name> versions,Shows all published version numbers for the specified package.
 docker_run_memory,limit container memory usage,docker run -m 512m --memory-swap 1g <image>,Restricts the container to 512MB of RAM with a 1GB combined memory and swap limit.
-jq_try_catch,handle missing fields gracefully,"jq '.[] | {name, value: (.config.value // \default\"")}' <data.json>""","Extracts name and value from each entry, falling back to default when the field is absent."
+jq_default_value,provide a fallback value if a JSON key is missing or null,"jq '.[] | {name, value: (.config.value // ""default"")}' <data.json>",Uses the alternative operator to inject a default string when deeply nested data is absent.
 kubectl_drain_graceful,drain a node with a custom grace period,kubectl drain <node> --grace-period=60 --ignore-daemonsets --timeout=300s,Evicts pods with a 60-second termination grace period and waits up to 5 minutes total.
 aws_lambda_update,update a Lambda function's code from a zip,aws lambda update-function-code --function-name <name> --zip-file fileb://<function.zip>,Uploads new code to the Lambda function from a local zip archive.
 find_ctime,find files whose metadata changed recently,find <dir> -type f -cmin -60,Locates files whose inode metadata was changed within the last 60 minutes.
@@ -511,7 +511,7 @@ helm_package,package a chart directory into a versioned archive,helm package <ch
 rsync_checksum_seed,use a fixed checksum seed for deterministic comparison,rsync -avzc --checksum-seed=42 <source>/ <dest>/,Sets a deterministic seed for rolling checksum calculations during file comparison.
 npm_exec_script,run a binary from a specific installed package,npx -p <package> <binary> <args>,Temporarily installs the package if needed and runs its specified binary with arguments.
 docker_run_user,run a container as a specific user,docker run -u <uid>:<gid> <image>,Starts the container with the main process running as the specified UID and GID.
-jq_to_sh,convert JSON key-value pairs to shell variable exports,"jq -r 'to_entries[] | \export \\(.key)=\\(.value)\""' <config.json>""",Transforms each JSON field into an export statement for shell sourcing.
+jq_convert_to_env,convert a flat JSON object into bash environment variable exports,"jq -r 'to_entries[] | ""export \(.key)=\(.value)""' <config.json>",Transforms JSON keys and values into valid shell commands that can be evaluated.
 kubectl_get_pod_containers,list all container names in a pod,kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.spec.containers[*].name}',Extracts the names of all containers defined in the pod spec.
 aws_ec2_describe_volumes,list all EBS volumes with their attachment status,"aws ec2 describe-volumes --query 'Volumes[].[VolumeId,State,Attachments[0].InstanceId]' --output table","Shows volume IDs, states, and attached instance IDs in a formatted table."
 git_log_diff_filter,show commits that added or deleted a specific function,git log -p -S 'functionName' -- <file>,Searches for commits where the number of occurrences of functionName changed in the diff.
@@ -1907,3 +1907,631 @@ pytest_fail_fast,Run Pytest but stop execution instantly upon the very first tes
 uvicorn_reload,Run a FastAPI web application locally with hot-reloading enabled.,uvicorn main:app --reload,"Starts the ASGI server pointing to the 'app' object in 'main.py', restarting automatically when code is saved."
 celery_worker_start,Start a Celery background task worker for a Python application.,celery -A my_project worker --loglevel=info,Boots up a daemon that consumes tasks from a message broker (like Redis or RabbitMQ) and processes them asynchronously.
 spark_submit_job,Submit a Python script to a local Apache Spark cluster for distributed processing.,spark-submit --master local[4] data_processing.py,Executes the PySpark job utilizing 4 local CPU cores to process massive DataFrames in parallel.
+git_rebase_interactive,start an interactive rebase of the last 5 commits,git rebase -i HEAD~5,"Opens an editor to squash, reword, edit, or drop the last 5 commits on the current branch."
+git_reflog_recover,view the local repository history to recover lost commits,git reflog,"Displays a log of all HEAD movements, allowing recovery of deleted branches or dropped commits."
+git_stash_pop_specific,apply and remove a specific stash from the stash list,git stash pop stash@{1},Applies the changes from the second stash in the list and removes it from the stash stack.
+git_worktree_add,check out a branch into a new separate working directory,git worktree add ../new-feature-dir feature-branch,Creates a new working tree linked to the same repository but checked out to a different branch.
+git_bisect_start,start a binary search to find the commit that introduced a bug,git bisect start && git bisect bad && git bisect good <commit-hash>,Initiates a bisect session marking the current state as bad and a past commit as good.
+git_commit_amend_no_edit,add staged changes to the previous commit without changing its message,git commit --amend --no-edit,Modifies the most recent commit to include newly staged files without prompting for a new commit message.
+docker_buildx_multiarch,build a multi-architecture docker image and push it to a registry,"docker buildx build --platform linux/amd64,linux/arm64 -t <image-name> --push .",Uses BuildKit to compile the image for both x86 and ARM architectures and pushes them to the remote registry.
+docker_compose_profiles,start only services assigned to a specific docker compose profile,docker compose --profile frontend up -d,Starts only the containers tagged with the 'frontend' profile in the docker-compose.yml in detached mode.
+docker_system_df,show actual disk usage by docker images containers and volumes,docker system df,Displays a summary of space consumed by Docker resources and how much can be reclaimed.
+docker_image_prune_dangling,remove only untagged (dangling) docker images,docker image prune -f,Cleans up intermediate or untagged images that are no longer associated with any container.
+docker_logs_tail_follow,stream the last 50 lines of logs from a container,docker logs --tail 50 -f <container-name>,Tails the most recent 50 log entries and keeps the connection open to stream new output.
+kubectl_auth_can_i,check if you have permission to delete deployments in a namespace,kubectl auth can-i delete deployments -n <namespace>,Queries the Kubernetes RBAC rules to verify if the current user can perform the specified action.
+kubectl_top_pods,display CPU and memory usage for all pods in the current namespace,kubectl top pods,Fetches metrics from the metrics-server to show resource utilization per pod.
+kubectl_rollout_restart,force a rolling restart of all pods in a deployment,kubectl rollout restart deployment <deployment-name>,Triggers a safe rolling update that terminates and recreates pods one by one without downtime.
+kubectl_kustomize_build,preview the YAML output of a kustomize directory without applying,kubectl kustomize <kustomization-dir>,Renders and prints the final Kubernetes manifests constructed by Kustomize to stdout.
+kubectl_wait_condition,wait until a specific pod is fully ready before continuing,kubectl wait --for=condition=Ready pod/<pod-name> --timeout=60s,Blocks the terminal execution until the pod reaches the Ready state or the 60-second timeout expires.
+jq_select_value,filter a JSON array to only show objects where status is active,jq '.[] | select(.status == "active")' <file.json>,Iterates over an array and returns only the objects matching the specified condition.
+jq_extract_keys,get a list of all top-level keys from a JSON object,jq 'keys' <file.json>,Returns an array containing all the property names present at the root of the JSON object.
+jq_map_extract,extract an array of specific fields from an array of JSON objects,jq 'map(.id)' <file.json>,Transforms an array of objects into a flat array containing only the values of the 'id' field.
+curl_graphql_query,send a GraphQL query via POST request,curl -X POST -H "Content-Type: application/json" -d '{"query": "{ users { id name } }"}' <url>,Submits a JSON payload containing a GraphQL query structure to the specified endpoint.
+curl_resolve_host,force curl to resolve a hostname to a specific IP for testing,curl --resolve example.com:443:127.0.0.1 https://example.com,Bypasses DNS resolution and routes the request for the domain directly to the specified IP.
+curl_extract_http_code,print only the HTTP response status code,curl -s -o /dev/null -w "%{http_code}" <url>,Silences the body output and uses the write-out flag to print just the numeric HTTP status.
+lsof_port_listen,find out which process is listening on port 3000,sudo lsof -i :3000,Lists open files and network connections to identify the PID and command holding the specified port.
+ss_tcp_established,list all established TCP connections on the machine,ss -t -a state established,Uses the socket statistics tool to dump all currently active TCP network connections.
+netstat_listening_ports,show all listening ports and their associated process IDs,sudo netstat -tulpn,Displays active TCP/UDP ports in a listening state along with the PID of the bound service.
+xargs_parallel_execution,download a list of URLs from a file using 4 parallel workers,cat urls.txt | xargs -n 1 -P 4 wget -q,Reads URLs line by line and passes them to wget running up to 4 concurrent background processes.
+find_exec_chmod,find all shell scripts and make them executable,find . -type f -name "*.sh" -exec chmod +x {} +,Locates all files ending in .sh and executes chmod on them in batches for efficiency.
+awk_sum_column,calculate the total sum of the 3rd column in a CSV,"awk -F',' '{sum+=$3} END {print sum}' <file.csv>",Sets the delimiter to comma and adds the value of the 3rd field from every line keeping a running total.
+sed_inplace_backup,replace a string in a file and create a .bak backup of the original,sed -i.bak 's/old/new/g' <file.txt>,Performs an inline replacement of 'old' with 'new' globally while preserving the original as a backup.
+grep_regex_perl,extract all valid IPv4 addresses from a log file using perl regex,"grep -oP '\b(?:\d{1,3}\.){3}\d{1,3}\b' <logfile>",Uses advanced Perl Compatible Regular Expressions to match and print only the exact IP strings.
+tar_extract_specific,extract a single specific file from a large tarball,tar -xzf archive.tar.gz path/to/specific/file.txt,Unpacks only the requested file from the compressed archive saving time and disk space.
+zip_encrypt_file,create a password-protected zip archive of a directory,zip -r -e <archive.zip> <directory>/,Recursively compresses the directory and prompts the user to enter an encryption password.
+rsync_over_ssh_custom_port,sync files to a remote server using a non-standard SSH port,rsync -avz -e "ssh -p 2222" <local-dir>/ <user>@<host>:<remote-dir>/,Tells rsync to use a custom SSH command to connect to a host listening on port 2222.
+ssh_tunnel_local,forward local port 5432 to an internal database behind a bastion,ssh -L 5432:<internal-db>:5432 <user>@<bastion-host>,Creates a secure tunnel mapping your localhost:5432 to the private database via the jump server.
+ssh_keyscan_add,fetch a remote servers public key and add it to known_hosts,ssh-keyscan -H <hostname> >> ~/.ssh/known_hosts,Retrieves the host key to prevent the interactive authenticity prompt during automated SSH connections.
+scp_limit_bandwidth,securely copy a file over SSH while limiting speed to 1000 Kbit/s,scp -l 1000 <large-file> <user>@<host>:<path>,Throttles the SCP transfer rate to prevent saturating the network connection during large copies.
+tmux_new_session_name,start a new tmux session with a specific name,tmux new -s <session-name>,Creates a named terminal multiplexer session making it easier to identify and attach to later.
+tmux_attach_session,reconnect to an existing detached tmux session,tmux attach -t <session-name>,Resumes the specified tmux session restoring your previous workspace and running processes.
+systemctl_list_failed,list all systemd services that have crashed or failed to start,systemctl --failed,Filters the systemd unit list to display only those that are currently in an error state.
+journalctl_follow_unit,stream live logs for a specific systemd service,journalctl -u <service-name> -f,Tails the system journal specifically filtering for output generated by the given unit name.
+journalctl_time_range,view system logs generated between two specific times,journalctl --since "2023-10-01 10:00:00" --until "2023-10-01 12:00:00",Filters the journald logs to only show entries recorded within the defined timestamp window.
+ps_sort_by_memory,list all running processes sorted by memory consumption,ps aux --sort=-%mem,Displays process information for all users ordered by highest RAM usage at the top.
+htop_user_filter,launch htop showing only processes owned by a specific user,htop -u <username>,Starts the interactive process viewer pre-filtered to ignore system processes and other users.
+killall_process_name,terminate all instances of a process by its name,killall <process-name>,Sends a SIGTERM signal to every running process that matches the exact string provided.
+npm_outdated,check for outdated npm packages in the current project,npm outdated,Compares local dependency versions against the registry to see what can be upgraded.
+npm_ci_clean,install exact versions from package-lock.json wiping node_modules first,npm ci,Performs a clean reliable installation suited for CI/CD pipelines bypassing package.json fuzziness.
+yarn_upgrade_interactive,launch an interactive CLI to choose which yarn packages to upgrade,yarn upgrade-interactive --latest,Provides a visual checklist of outdated dependencies allowing selective version bumps.
+pip_freeze_requirements,save a list of all installed python packages to a text file,pip freeze > requirements.txt,Generates a dependency file locking the current environment packages to their exact versions.
+python_http_server,start a simple local web server serving the current directory,python -m http.server 8080,Spins up Python's built-in HTTP server module on port 8080 for quick static file sharing.
+rustup_update,update the rust toolchain and standard library to the latest stable version,rustup update,Fetches and installs the most recent Rust compiler Cargo and associated tools.
+cargo_clippy,run the clippy linter on a rust project to catch common mistakes,cargo clippy -- -D warnings,Analyzes Rust code for idiomatic improvements and fails the build if any warnings are found.
+go_test_coverage,run go unit tests and generate a code coverage profile,go test -coverprofile=coverage.out ./...,Executes all tests in the Go module and records line-by-line coverage data to a file.
+gcloud_auth_login,authenticate the Google Cloud CLI with your user account,gcloud auth login,Opens a browser window to securely authenticate and grant API access to the gcloud tool.
+gcloud_projects_list,list all Google Cloud projects you have access to,gcloud projects list,Queries the GCP Resource Manager to display project IDs names and numbers.
+gcloud_compute_ssh,connect to a GCP virtual machine using identity-aware proxy,gcloud compute ssh <instance-name> --tunnel-through-iap,Establishes an SSH connection to a Compute Engine VM securely without requiring a public IP.
+aws_s3_sync_exclude,sync a folder to S3 but exclude hidden files and directories,aws s3 sync . s3://<bucket-name> --exclude ".*",Uploads the current directory to S3 ignoring anything that starts with a dot.
+aws_ecr_login,authenticate docker to push images to an AWS Elastic Container Registry,aws ecr get-login-password --region <region> | docker login --username AWS --password-stdin <ecr-url>,Retrieves a temporary token and pipes it to docker login for AWS registry authorization.
+aws_dynamodb_query,query a DynamoDB table for a specific partition key,aws dynamodb query --table-name <table-name> --key-condition-expression "Id = :v1" --expression-attribute-values '{\":v1\":{\"S\":\"123\"}}',Fetches items from DynamoDB matching the exact primary key using strongly typed JSON values.
+aws_lambda_update_code,deploy a new zip file to an existing AWS Lambda function,aws lambda update-function-code --function-name <function-name> --zip-file fileb://deployment.zip,Uploads a compiled archive directly to AWS replacing the executing code for the Lambda.
+terraform_fmt_check,check if terraform configuration files are properly formatted,terraform fmt -check,Validates the style of .tf files without modifying them returning a non-zero exit code if unformatted.
+terraform_state_list,list all resources currently tracked in the terraform state,terraform state list,Displays a plain text list of logical addresses for everything managed by the current workspace.
+terraform_import,import an existing cloud resource into terraform management,terraform import aws_instance.my_vm i-1234567890abcdef0,Maps a manually created infrastructure component to a defined block in the Terraform code.
+ansible_ping_all,test connectivity to all hosts defined in the ansible inventory,ansible all -m ping,Uses the ping module to verify SSH access and Python availability on all managed nodes.
+ansible_playbook_check,run an ansible playbook in dry-run mode to see what would change,ansible-playbook setup.yml --check,Simulates the playbook execution reporting configuration drifts without actually modifying the servers.
+nmap_scan_all_ports,scan all 65535 TCP ports on a target IP address,nmap -p- <ip-address>,Instructs Nmap to aggressively test every possible port rather than just the top 1000.
+nmap_os_detection,attempt to identify the operating system of a remote host,sudo nmap -O <ip-address>,Uses TCP/IP stack fingerprinting by sending specific packets to guess the target's OS version.
+ffmpeg_extract_audio,extract the audio track from a video file as an MP3,ffmpeg -i <video.mp4> -q:a 0 -map a <audio.mp3>,Reads the input video strips out the visual stream and encodes the highest quality audio to MP3.
+ffmpeg_resize_video,scale a video down to 720p resolution,ffmpeg -i <input.mp4> -vf scale=-1:720 <output.mp4>,Applies a video filter to resize the height to 720 pixels while maintaining the original aspect ratio.
+ffmpeg_convert_gif,convert a short video clip into a looping animated GIF,"ffmpeg -i <video.mp4> -vf ""fps=15,scale=320:-1"" -loop 0 <output.gif>",Reduces the framerate and size before exporting the video as an infinitely looping GIF image.
+imagemagick_resize_all,batch resize all JPEG images in a directory to 50% size,mogrify -resize 50% *.jpg,Modifies the files in-place using ImageMagick reducing their resolution by half to save space.
+imagemagick_convert_format,convert a PNG image to a WEBP with 80% quality,convert <image.png> -quality 80 <image.webp>,Transcodes the image to a modern web-friendly format applying moderate lossy compression.
+sqlite3_csv_import,import a CSV file directly into a new SQLite database table,sqlite3 <db.sqlite> -cmd ".mode csv" ".import <file.csv> <table-name>",Opens a temporary SQLite shell configures it for CSV parsing and populates the table.
+sqlite3_dump_schema,export only the schema (table creations) of an SQLite database,sqlite3 <db.sqlite> ".schema",Extracts the raw SQL CREATE statements required to reproduce the database structure.
+psql_copy_to_csv,export a PostgreSQL table to a CSV file including headers,"psql -d <db-name> -c ""\copy <table-name> TO '<file.csv>' DELIMITER ',' CSV HEADER""",Executes a server-side copy command routing the relational data to a local text file.
+psql_list_databases,list all databases available on the connected PostgreSQL server,psql -U <username> -c "\l",Connects to the default postgres instance and executes the meta-command to show databases.
+mysql_dump_database,create a logical backup of a MySQL database to an SQL file,mysqldump -u <username> -p <db-name> > backup.sql,Extracts the table structures and row data into a plain text file containing SQL statements.
+redis_cli_flushall,delete all keys from all databases in a Redis instance,redis-cli FLUSHALL,Issues an aggressive command that completely wipes the in-memory datastore across all logical DBs.
+mongo_export_json,export a MongoDB collection to a JSON file,mongoexport --db <db-name> --collection <collection-name> --out <file.json>,Connects to the document database and streams the BSON objects out as standard JSON.
+az_login,authenticate the Azure CLI using a web browser,az login,Initiates an OAuth2 flow to grant the local terminal session access to an Azure subscription.
+az_vm_list_ip,list the public IP addresses of all Azure virtual machines,az vm list-ip-addresses -o table,Queries the Azure Resource Manager and formats the network interfaces output into an easily readable table.
+gh_pr_checkout,check out a GitHub pull request locally by its number,gh pr checkout 123,Uses the GitHub CLI to fetch the PR branch and switch the local git repository to it.
+gh_repo_view_web,open the current git repository in your default web browser,gh repo view --web,Detects the GitHub remote associated with the current directory and opens its homepage.
+curl_test_smtp,test an SMTP email server connection using curl,curl smtps://<smtp-server>:465 -v --user "user:pass",Connects to a secure mail server and performs the initial handshake printing verbose debug info.
+dig_trace_dns,trace the full DNS resolution path from root servers down,dig +trace <domain.com>,Performs an iterative DNS query simulating a recursive resolver to diagnose delegation issues.
+whois_domain,lookup registration details and nameservers for a domain name,whois <domain.com>,Queries the public WHOIS databases to find the owner registrar and expiration date of a domain.
+nc_port_scan,use netcat to perform a quick basic port scan on a host,nc -zv <ip-address> 20-80,Attempts a TCP handshake without sending data across a range of ports to see which are open.
+iperf3_network_test,test maximum network throughput to an iperf server,iperf3 -c <server-ip>,Connects to an iperf daemon to measure TCP bandwidth latency and packet loss.
+chown_change_group,change the group ownership of a file without changing the user,chown :<group-name> <file>,Modifies only the group identifier associated with a file leaving the user owner intact.
+chmod_sticky_bit,set the sticky bit on a shared directory to prevent file deletion by non-owners,chmod +t <directory>,Applies a special permission flag commonly used on /tmp so users can only delete their own files.
+find_delete_old_logs,find and automatically delete log files older than 30 days,find /var/log -name "*.log" -type f -mtime +30 -delete,Locates aging log files using the modification time flag and safely removes them in one command.
+xargs_kill_processes,find all PIDs for a specific program and kill them,pgrep <process-name> | xargs kill -9,Pipes the list of process IDs matching the name directly into the kill command as arguments.
+awk_extract_json_value,extract a basic value from a JSON string using AWK (no jq),awk -F'"' '/"key":/ {print $4}' <file.json>,A hacky way to parse simple JSON when jq is unavailable by splitting strings on quotes.
+sed_delete_comment_lines,remove all lines starting with a hash symbol from a config file,sed -i '/^#/d' <config-file>,Edits the file in place deleting any line where the first character is a pound sign.
+grep_recursive_count,count the total number of times a string appears across a codebase,grep -ro "TODO" src/ | wc -l,Recursively searches the source directory outputting only the matches then pipes to word count.
+tar_archive_split,create a tar archive and split it into 1GB chunks,tar -cvzf - <directory> | split -b 1G - archive.tar.gz.,Compresses the folder and pipes the stream into split creating multiple numbered 1GB files.
+watch_gpu_usage,continuously monitor NVIDIA GPU utilization updating every 1 second,watch -n 1 nvidia-smi,Runs the NVIDIA System Management Interface in a loop clearing the screen between rapid refreshes.
+strace_process,trace the system calls and signals of a running process,sudo strace -p <pid>,Attaches to a live process to debug exactly what files network ports or memory it is accessing.
+df_human_readable,display file system disk space usage in MB and GB,df -h,Shows mounted partitions and their available capacities using easily understandable unit sizes.
+du_sort_largest,find the largest directories inside the current path,du -sh * | sort -hr,Estimates file space usage for all items in the directory and sorts them from largest to smallest.
+git_submodule_update,update all git submodules to their latest commits,git submodule update --remote --merge,Fetches and merges the latest changes for all configured submodules in the repository.
+git_stash_branch,create a new branch from a stashed state,git stash branch <branch-name> stash@{0},"Creates and checks out a new branch, then applies the specified stash to it, dropping the stash if successful."
+git_diff_staged,view the exact changes that are currently staged for commit,git diff --cached,Compares the staging area against the last commit to show what will be included in the next commit.
+git_clean_dry_run,see which untracked files would be deleted by git clean,git clean -n -d,Performs a dry run showing which untracked files and directories would be removed without actually deleting them.
+git_rev_parse,get the absolute path of the top-level repository directory,git rev-parse --show-toplevel,Outputs the absolute file path to the root directory of the current Git working tree.
+git_log_author,show all commits made by a specific author,"git log --author=""<name>""",Filters the commit history to only display changes authored by a specific person.
+git_tag_annotated,create an annotated git tag with a message,"git tag -a v1.2.3 -m ""Release version 1.2.3""","Creates a heavy, annotated tag object containing the tagger name, email, date, and a custom message."
+git_push_tags,push all local tags to the remote repository,git push --tags,Uploads all locally created tags to the default remote origin.
+git_config_alias,create a git alias for checking out branches quickly,git config --global alias.co checkout,Adds a global configuration shortcut allowing you to type 'git co' instead of 'git checkout'.
+git_merge_abort,abort an in-progress merge conflict resolution,git merge --abort,Cancels a problematic merge and restores the working tree to the state before the merge was attempted.
+docker_network_ls,list all docker networks on the host,docker network ls,"Displays all virtual networks created by Docker, including the default bridge, host, and none networks."
+docker_container_stats,view live resource usage statistics for all containers,docker stats,"Streams real-time CPU, memory, network I/O, and disk I/O metrics for all running containers."
+docker_image_inspect,view low-level details about a docker image,docker image inspect <image-name>,"Returns a detailed JSON array describing the image configuration, layers, and metadata."
+docker_exec_env,run a command in a container with a specific environment variable,docker exec -e MY_VAR=value <container-name> env,Executes a command inside an active container while temporarily injecting a new environment variable.
+docker_volume_rm,delete a specific docker volume,docker volume rm <volume-name>,Permanently removes a named Docker volume and deletes the data stored within it.
+docker_compose_build_no_cache,rebuild docker compose services from scratch ignoring cache,docker compose build --no-cache,Forces Docker to rebuild all images defined in docker-compose.yml without using previously cached layers.
+docker_compose_down_volumes,stop compose services and delete their associated volumes,docker compose down -v,Stops running containers and completely removes them along with any named volumes attached to the stack.
+docker_system_events,stream real-time events from the docker daemon,docker events,"Listens for and prints live events such as container creation, deletion, or image pulls from the Docker engine."
+docker_manifest_inspect,inspect the manifest of a multi-architecture image,docker manifest inspect <image-name>,Displays the operating system and architecture combinations supported by a remote Docker image tag.
+docker_save_tar,save a docker image to a tar archive file,docker save -o image.tar <image-name>,"Exports one or more Docker images into a single tarball, preserving their layers and metadata."
+kubectl_get_events,list recent events in the current kubernetes namespace,kubectl get events --sort-by='.metadata.creationTimestamp',Fetches and sorts the cluster event log to help debug pod scheduling or crash loops.
+kubectl_cordon_node,mark a kubernetes node as unschedulable,kubectl cordon <node-name>,"Prevents new pods from being scheduled onto the specified node, often done before maintenance."
+kubectl_drain_node,safely evict all pods from a node for maintenance,kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data,"Gracefully terminates pods on a node and moves them elsewhere, bypassing daemonsets and temporary storage."
+kubectl_uncordon_node,allow pods to be scheduled on a node again,kubectl uncordon <node-name>,"Removes the scheduling restriction placed by the cordon command, returning the node to active duty."
+kubectl_config_view,view the current merged kubernetes config file,kubectl config view,"Prints the combined contents of your kubeconfig files, showing clusters, users, and contexts."
+kubectl_set_image,update the docker image of a running deployment,kubectl set image deployment/<deployment-name> <container-name>=<new-image>:<tag>,Triggers a rolling update by changing the image reference for a specific container in the deployment.
+kubectl_port_forward_svc,forward a local port to a kubernetes service,kubectl port-forward svc/<service-name> 8080:80,Creates a local tunnel routing traffic from your localhost:8080 directly to port 80 on the cluster service.
+kubectl_auth_whoami,check your current kubernetes authentication identity,kubectl auth whoami,Queries the API server to confirm which user or service account your current context is operating as.
+kubectl_create_secret_tls,create a TLS secret from a local certificate and key,kubectl create secret tls <secret-name> --cert=path/to/cert/file --key=path/to/key/file,Uploads an SSL certificate and private key into a Kubernetes Secret object for use by ingress controllers.
+kubectl_api_resources,list all resource types supported by the cluster,kubectl api-resources,"Displays a comprehensive table of all Kubernetes objects the API server understands, including CRDs."
+curl_upload_put,upload a file via HTTP PUT request,curl -T <file> <url>,Uses the HTTP PUT method to transfer a local file directly to the specified remote URL.
+curl_download_silent_fail,download a file silently but fail if the HTTP status is an error,curl -sSfO <url>,"Downloads the file with no progress bar, saving it to the local disk, but returns an exit code on 404 or 500 errors."
+wget_recursive_reject,download a site recursively but skip specific file types,"wget -r -R ""*.pdf,*.mp4"" <url>",Mirrors a directory structure but actively rejects downloading files matching the specified extensions.
+ssh_generate_rsa_4096,generate a strong 4096-bit RSA SSH keypair,"ssh-keygen -t rsa -b 4096 -C ""<email>""",Creates a new cryptographically strong RSA private/public key set for secure authentication.
+ssh_proxy_jump,connect to a remote server using a jump host,ssh -J <jump-user>@<jump-host> <user>@<target-host>,Transparently routes the SSH connection through an intermediate bastion server to reach an internal network.
+rsync_archive_progress,sync a folder locally with a progress bar and preserve metadata,rsync -ahP <source-dir>/ <dest-dir>/,"Copies files while preserving permissions and timestamps (-a), formatting sizes to be human-readable (-h), and showing a progress bar (-P)."
+scp_recursive_port,copy a directory to a remote server on a custom SSH port,scp -P 2222 -r <local-dir>/ <user>@<host>:<remote-dir>/,Securely transfers an entire folder structure to a remote machine listening on port 2222.
+nmap_ping_sweep,perform a ping sweep to discover live hosts on a subnet,nmap -sn 192.168.1.0/24,Sends ICMP echo requests across the specified CIDR block without doing a full port scan to map active IPs.
+netcat_listen_port,start a simple TCP listener on a specific port,nc -l -p 8080,"Binds netcat to port 8080, printing any incoming data to the terminal and allowing you to reply."
+nslookup_mx_records,query the MX records for a specific domain,nslookup -type=mx <domain.com>,Interrogates the DNS system to find the mail exchange servers responsible for handling email for a domain.
+jq_format_inplace,pretty-print and overwrite a JSON file in place,jq . <file.json> > tmp.json && mv tmp.json <file.json>,Uses jq to format the JSON data and safely replaces the original file with the structured output.
+jq_delete_key,remove a specific key from a JSON object,jq 'del(.password)' <file.json>,Outputs the JSON structure with the specified top-level property completely removed.
+awk_print_last_column,print the very last column of a space-separated file,awk '{print $NF}' <file.txt>,Uses the built-in NF (Number of Fields) variable in awk to dynamically output the final column of each line.
+sed_extract_lines,extract lines 50 through 100 from a massive text file,"sed -n '50,100p' <file.txt>",Reads the file efficiently and only prints the contents falling exactly within the specified line number range.
+sed_remove_trailing_whitespace,trim trailing spaces and tabs from the end of all lines,sed -i 's/[ \t]*$//' <file.txt>,"Modifies the file in-place, finding and deleting any whitespace characters occurring right before a newline."
+grep_count_matches,count how many lines match a specific pattern,"grep -c ""ERROR"" <file.log>",Returns an integer representing the total number of lines that contain the given search string.
+grep_context_after,search for a string and show the 5 lines immediately after it,"grep -A 5 ""Exception"" <file.log>",Finds the search term and provides additional trailing context for debugging multi-line stack traces.
+sort_numeric_reverse,sort a file numerically in descending order,sort -nr <file.txt>,"Treats the beginning of each line as a number rather than a string, sorting from highest to lowest."
+uniq_count_occurrences,count the frequency of duplicate lines in a file,sort <file.txt> | uniq -c,"Alphabetizes the input first (required for uniq), then prefixes each unique line with the number of times it appeared."
+cut_delimiter_fields,extract the first and third columns from a colon-separated file,"cut -d':' -f1,3 /etc/passwd","Sets the delimiter to a colon and grabs only the specified fields, commonly used for parsing system files."
+find_execute_rm,find and forcefully delete all node_modules directories,"find . -name ""node_modules"" -type d -prune -exec rm -rf '{}' +","Locates directories named node_modules, stops traversing inside them, and wipes them from the disk."
+find_size_greater,find all files larger than 500 Megabytes,find / -type f -size +500M,Searches the entire filesystem for regular files that exceed the specified file size threshold.
+tar_extract_stdout,extract a tar archive directly to standard output,tar -xzO -f archive.tar.gz,Unpacks the gzipped tarball and streams the file contents to the terminal instead of writing to disk.
+tar_append_file,add a new file to an existing uncompressed tar archive,tar -rvf archive.tar newfile.txt,Appends the specified file to the end of the archive without having to extract and recreate it.
+df_inode_usage,check the inode usage on all mounted filesystems,df -i,"Displays the number of used and available index nodes, which is useful when a disk is full but has free space."
+free_human_readable,display system memory and swap usage in human-readable format,free -h,"Shows RAM consumption, buffers, cache, and available memory using Megabyte or Gigabyte units."
+top_sort_cpu,launch top monitoring sorted by CPU usage,top -o %CPU,Starts the interactive task manager with processes inherently sorted by their compute footprint.
+journalctl_kernel_logs,view only kernel messages from the system journal,journalctl -k,Filters the systemd log stream to display only raw ring buffer messages generated by the Linux kernel (dmesg equivalent).
+systemctl_daemon_reload,reload systemd manager configuration after editing a service file,sudo systemctl daemon-reload,Instructs systemd to reparse all unit files on disk so recent changes can be applied.
+lsof_deleted_files,find processes holding open file descriptors for deleted files,lsof +L1,"Identifies running applications that are still keeping removed files in memory, preventing disk space recovery."
+aws_s3_website_config,configure an S3 bucket to act as a static website,aws s3 website s3://<bucket-name>/ --index-document index.html,Enables static website hosting on the bucket and sets the default root document.
+aws_ec2_describe_ips,get the public IP addresses of all running EC2 instances,"aws ec2 describe-instances --filters ""Name=instance-state-name,Values=running"" --query 'Reservations[*].Instances[*].PublicIpAddress' --output text",Uses JMESPath queries to filter the AWS API response and extract just the IPs of active servers.
+aws_iam_list_users,list all IAM users in the AWS account,aws iam list-users --output table,Retrieves all identity users and formats the JSON response into an easy-to-read ASCII table.
+aws_sts_get_caller,determine exactly which AWS identity you are currently using,aws sts get-caller-identity,"Returns the Account ID, User ARN, and Assumed Role information associated with your current credentials."
+aws_ecr_list_images,list all docker image tags within an ECR repository,aws ecr list-images --repository-name <repo-name>,Queries the Elastic Container Registry to show the image digests and tags stored in a specific repo.
+aws_eks_get_token,generate a temporary authentication token for an EKS cluster,aws eks get-token --cluster-name <cluster-name>,Executes the client-go authenticator plugin command to retrieve an ephemeral token for Kubernetes API access.
+aws_rds_describe,list all RDS database instances and their statuses,"aws rds describe-db-instances --query 'DBInstances[*].[DBInstanceIdentifier,DBInstanceStatus]' --output table","Fetches the names and current lifecycle states (e.g., available, backing-up) for all managed databases."
+aws_dynamodb_desc,describe the schema and indexes of a DynamoDB table,aws dynamodb describe-table --table-name <table-name>,"Outputs the provisioned throughput, attribute definitions, and global secondary index structures of the table."
+aws_ssm_start_session,start an interactive shell session on an EC2 instance via Systems Manager,aws ssm start-session --target <instance-id>,"Connects to a server using the SSM agent, providing secure shell access without needing SSH keys or open inbound ports."
+aws_cost_explorer,get the total AWS cost for the current month,"aws ce get-cost-and-usage --time-period Start=2023-10-01,End=2023-10-31 --granularity MONTHLY --metrics ""UnblendedCost""",Queries the Cost Explorer API to retrieve your exact billing aggregate over a specific date range.
+gcloud_auth_application_default,set up application default credentials for local development,gcloud auth application-default login,Authenticates and saves a credentials JSON file locally so Google Cloud SDKs in your code can access APIs automatically.
+gcloud_compute_instances_list,list all compute engine VMs in your active GCP project,gcloud compute instances list,"Displays the names, zones, machine types, and internal/external IPs for all Google Cloud virtual machines."
+gcloud_run_deploy,deploy a container image to Cloud Run,gcloud run deploy <service-name> --image gcr.io/<project>/<image> --region us-central1,Provisions a fully managed serverless environment and exposes the specified container via a public URL.
+az_account_set,switch the active Azure subscription,"az account set --subscription ""<subscription-name>""",Changes the default context for the Azure CLI to target a different billing subscription or environment.
+az_group_create,create a new resource group in a specific Azure region,az group create --name <resource-group> --location eastus,"Provisions a logical container into which Azure resources like web apps, databases, and storage accounts are deployed."
+az_storage_blob_upload,upload a file to an Azure Blob Storage container,az storage blob upload --account-name <account> --container-name <container> --file <local-file> --name <blob-name>,Transfers a local file into a specific container within an Azure Storage account.
+rg_ignore_case,search for a string recursively ignoring case using ripgrep,"rg -i ""search_term""","Uses the Rust-based ripgrep tool to blast through directories incredibly fast, case-insensitively matching the term."
+fd_extension_search,find all Python files using fd,fd -e py,"Uses the modern fd-find utility as a faster, more user-friendly alternative to 'find' to locate files by extension."
+bat_syntax_highlight,print a file to the terminal with syntax highlighting,bat <file.py>,"Uses bat, a cat clone with Git integration and syntax highlighting, to display code beautifully."
+fzf_history_search,interactively search through your bash/zsh command history,history | fzf,Pipes your terminal history into the fuzzy finder interface allowing you to quickly filter and select past commands.
+tldr_command_help,"get simplified, community-driven man pages for a command",tldr tar,"Displays concise, practical examples of how to use a specific CLI tool instead of the dense manual page."
+npm_run_script,execute a custom script defined in package.json,npm run build,Runs the 'build' command defined in the scripts block of a Node.js project.
+npm_audit_fix,automatically fix vulnerable dependencies in a Node.js project,npm audit fix,Scans the package tree for known security vulnerabilities and attempts to safely update the affected packages.
+yarn_add_dev,add a package as a development dependency using yarn,yarn add -D <package-name>,"Installs the package and adds it to the devDependencies section of package.json, meaning it won't be in the production build."
+pip_install_requirements,install all python packages listed in a requirements file,pip install -r requirements.txt,Reads the text file line by line and sequentially installs exactly the library versions specified.
+pip_check_deps,verify that installed python packages have compatible dependencies,pip check,Scans the current Python environment to ensure no installed libraries have conflicting sub-dependencies.
+go_build_linux,cross-compile a Go program for Linux from another OS,GOOS=linux GOARCH=amd64 go build -o app_linux,Sets the environment variables to instruct the Go compiler to output an executable targeted for 64-bit Linux.
+go_mod_tidy,clean up the go.mod file by removing unused dependencies,go mod tidy,"Analyzes the source code, adds missing module requirements, and removes ones that are no longer imported."
+cargo_build_release,compile a Rust project with extreme optimizations for production,cargo build --release,Instructs the Rust compiler to strip debug symbols and apply heavy performance optimizations to the final binary.
+cargo_update_deps,update all rust dependencies in Cargo.lock to their latest compatible versions,cargo update,Checks crates.io for newer versions allowed by Cargo.toml and updates the lockfile accordingly.
+make_parallel_jobs,run a Makefile utilizing multiple CPU cores simultaneously,make -j 8,"Executes the build graph in parallel using up to 8 separate thread jobs, significantly speeding up C/C++ compilations."
+psql_execute_file,run an SQL script file against a PostgreSQL database,psql -d <db-name> -f script.sql,Connects to the server and executes all SQL statements found inside the local script file.
+mysql_import_dump,restore a MySQL database from a logical SQL dump file,mysql -u <username> -p <db-name> < backup.sql,Pipes the text-based SQL dump directly into the MySQL client to recreate tables and insert data.
+redis_cli_ping,ping a Redis server to check if it is responsive,redis-cli PING,"Sends a simple health check command to the in-memory store, which should respond with 'PONG'."
+redis_cli_monitor,stream all commands being processed by the Redis server in real time,redis-cli MONITOR,"Taps into the execution stream, outputting every single operation hitting the database for debugging purposes."
+sqlite3_dump_table,export the schema and data of a single SQLite table to SQL,"sqlite3 <db.sqlite> "".dump <table>""",Generates the raw SQL commands necessary to perfectly recreate and repopulate the specified table.
+git_rebase_continue,resume a rebase after resolving merge conflicts,git rebase --continue,Tells git to proceed with applying the remaining commits in the rebase sequence after a conflict is fixed.
+git_cherry_pick_abort,cancel an active cherry-pick that encountered conflicts,git cherry-pick --abort,Reverts the working directory back to its state prior to starting the cherry-pick operation.
+git_log_stat,show commit history along with the number of lines added/removed per file,git log --stat,"Provides a brief summary of file modifications, insertions, and deletions directly below each commit message."
+git_commit_empty,create a commit that contains no file changes,"git commit --allow-empty -m ""Trigger CI build""","Records a commit in the repository history without any tree modifications, often used to kick off webhooks."
+git_branch_rename,rename the current local git branch,git branch -m <new-branch-name>,Changes the name of the currently checked-out branch without affecting its commit history.
+docker_compose_logs,view the combined log output of all docker compose services,docker compose logs -f,Tails the unified standard output and standard error streams from every container defined in the stack.
+docker_context_ls,list available docker contexts for connecting to remote engines,docker context ls,Displays configured connections allowing you to seamlessly manage Docker daemons on other machines.
+docker_build_arg,pass a build-time variable to a Dockerfile,docker build --build-arg VERSION=1.5 -t <image> .,Injects a temporary variable that can be consumed by the ARG instruction during the image build process.
+docker_system_prune_all,"delete all unused containers, networks, images, and volumes entirely",docker system prune -a --volumes,"A highly destructive command that thoroughly cleans the Docker environment, recovering maximum disk space."
+kubectl_explain_resource,get documentation for a specific kubernetes resource field,kubectl explain pods.spec.containers,Prints out the official API documentation and field structures directly in the terminal.
+kubectl_label_pod,add a custom label to an existing pod,kubectl label pod <pod-name> env=production,"Attaches a key-value pair to the resource, which can later be used by services and selectors."
+kubectl_annotate_namespace,add a descriptive annotation to a namespace,"kubectl annotate namespace <namespace> owner=""backend-team""",Applies non-identifying metadata to the namespace for organizational or tooling purposes.
+kubectl_delete_all,delete all resources in a specific namespace,kubectl delete all --all -n <namespace>,"Wipes out every pod, service, deployment, and replicaset inside the targeted namespace."
+awk_change_delimiter,convert a comma-separated file to pipe-separated,"awk -F',' -v OFS='|' '{$1=$1; print}' <file.csv>","Parses the input using a comma as the field separator, modifies the record to trigger a rebuild, and prints using a pipe."
+sed_insert_line,insert a specific string at line 10 of a file,sed -i '10i\New configuration line' <file.txt>,"Modifies the file in place, injecting a brand new line of text exactly at the 10th row."
+find_exec_dir,find directories and change their permissions to 755,find . -type d -exec chmod 755 {} +,Locates all folders recursively and applies standard execution and read rights efficiently using batch execution.
+xargs_curl_urls,read a list of urls from standard input and download them,cat urls.txt | xargs -n 1 curl -O,Feeds each line from the text file into curl as an individual argument to download the resources sequentially.
+watch_ls_directory,"monitor a directory for changes, updating the view every 2 seconds",watch -n 2 ls -lah,"Executes the list directory command repeatedly in a full-screen terminal, highlighting any file changes."
+curl_head_request,fetch only the HTTP headers from a web server,curl -I <url>,Sends an HTTP HEAD request to retrieve metadata like Content-Type and Server without downloading the body.
+ssh_copy_id_port,copy your SSH key to a remote server on a non-standard port,ssh-copy-id -p 2222 <user>@<host>,"Appends your local public key to the remote authorized_keys file via a custom port, enabling passwordless login."
+aws_s3_rm_file,delete a specific file from an S3 bucket,aws s3 rm s3://<bucket-name>/<file>,Sends an API request to permanently remove an object from the specified Amazon S3 location.
+aws_sqs_purge,delete all messages in an SQS queue without deleting the queue,aws sqs purge-queue --queue-url <queue-url>,Clears the backlog of messages currently sitting in the standard or FIFO queue.
+gcloud_config_list,view your active google cloud configuration settings,gcloud config list,"Displays your currently authenticated account, default project, and compute region/zone preferences."
+az_vm_start,start an existing stopped Azure virtual machine,az vm start --resource-group <rg> --name <vm-name>,Triggers the boot sequence for an allocated but deallocated compute instance in Azure.
+psql_vacuum_analyze,reclaim storage and update statistics in a PostgreSQL database,"psql -d <db-name> -c ""VACUUM ANALYZE;""",Instructs the database engine to clean up dead tuples and update query planner statistics for optimal performance.
+git_undo_last_commit,undo the last commit but keep changes,git reset HEAD~1,Removes the most recent commit from the history but leaves the file modifications in the working directory.
+git_discard_changes,discard all local changes,git checkout .,"Overwrites the working tree with the last committed state, erasing all uncommitted modifications."
+git_unstage_file,unstage a file,git reset HEAD <file>,Removes the specified file from the staging area without altering the working directory changes.
+git_amend_msg,change the last commit message,"git commit --amend -m ""<message>""",Overwrites the previous commit's message with the newly provided string.
+git_fetch_prune,fetch and prune deleted remote branches,git fetch -p,Updates remote-tracking branches and deletes any local tracking branches that no longer exist on the remote.
+git_force_push,force push to remote,git push -f,Overwrites the remote branch history with your local history. Use with extreme caution.
+git_stash_save,stash changes with a message,"git stash save ""<message>""",Saves the current dirty state with a descriptive message to make it easier to find later.
+git_stash_clear,delete all stashes,git stash clear,Permanently removes all saved stash entries from the local repository.
+git_show_last,show the last commit,git show,Displays the log message and textual diff of the most recent commit on the current branch.
+git_branch_delete,delete a local branch,git branch -d <branch-name>,"Safely deletes the specified branch, preventing deletion if it has unmerged changes."
+git_blame_file,see who wrote each line in a file,git blame <file>,Annotates each line in the given file with information from the revision which last modified the line.
+git_diff_name_only,list changed files,git diff --name-only,Shows only the filenames of files that have been modified instead of the full line-by-line diff.
+git_revert_commit,revert a specific commit,git revert <commit-hash>,Creates a new commit that safely undoes the changes introduced by the specified previous commit.
+git_clean_force,remove untracked files,git clean -f -d,Forcefully deletes all untracked files and directories from the working tree.
+docker_stop_all,stop all running containers,docker stop $(docker ps -q),Finds the IDs of all currently running containers and sends them the stop signal.
+docker_rm_all,delete all stopped containers,docker rm $(docker ps -a -q),"Removes every container on the system, regardless of its current state."
+docker_rmi_dangling,remove untagged images,"docker rmi $(docker images -f ""dangling=true"" -q)",Clears out intermediate or '<none>' images that no longer have a tag.
+docker_run_bash,run a bash shell in ubuntu,docker run -it ubuntu bash,Starts an interactive Ubuntu container and attaches your terminal to its bash shell.
+docker_logs_tail,tail container logs,docker logs -f <container-name>,Continuously streams the standard output and error from the specified container.
+docker_restart,restart a container,docker restart <container-name>,Stops and then immediately starts the given container.
+docker_inspect_ip,get container ip,docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container-name>,Parses the container's JSON inspection data to return just its internal IP address.
+docker_compose_up_d,start docker compose in background,docker compose up -d,Spins up all services defined in docker-compose.yml and detaches from the terminal.
+docker_compose_build,rebuild docker compose images,docker compose build,Builds or rebuilds services defined in the docker-compose file.
+docker_cp_out,copy file from container,docker cp <container-name>:/path/to/file ./local-file,Extracts a file from the filesystem of an existing container to the host machine.
+kubectl_get_pods,list pods,kubectl get pods,Displays a summary list of all pods in the default namespace.
+kubectl_describe_pod,describe a pod,kubectl describe pod <pod-name>,"Shows detailed state, configuration, and recent events for a specific pod."
+kubectl_logs_f,tail pod logs,kubectl logs -f <pod-name>,Streams the live logs of the primary container within the specified pod.
+kubectl_delete_pod,delete a pod,kubectl delete pod <pod-name>,Terminates and removes the specified pod from the cluster.
+kubectl_apply_f,apply a yaml file,kubectl apply -f <file.yaml>,Creates or updates cluster resources defined in the specified YAML manifest.
+kubectl_get_all,list all resources,kubectl get all,"Shows pods, services, daemonsets, deployments, and replicasets in the current namespace."
+kubectl_get_nodes,list cluster nodes,kubectl get nodes,Displays the status and version of all worker and control-plane nodes in the cluster.
+kubectl_scale_deploy,scale a deployment,kubectl scale deploy <deployment-name> --replicas=3,Changes the desired number of pod replicas for a specific deployment to 3.
+kubectl_rollout_status,check deployment status,kubectl rollout status deployment/<deployment-name>,Watches and reports on the progress of a deployment's rolling update.
+kubectl_exec_bash,bash into a pod,kubectl exec -it <pod-name> -- bash,Opens an interactive bash terminal inside the specified running pod.
+kubectl_get_svc,list services,kubectl get svc,Displays all network services and their exposed ClusterIPs/NodePorts in the namespace.
+kubectl_top_nodes,check node metrics,kubectl top nodes,Shows current CPU and Memory utilization for each node in the cluster.
+linux_disk_space,check disk space,df -h,"Displays the total, used, and available disk space for all mounted filesystems in human-readable units."
+linux_memory_usage,check ram usage,free -m,"Shows the total, used, and free memory (RAM and Swap) on the system in megabytes."
+linux_uptime,check system uptime,uptime,Prints how long the system has been running along with current user count and load averages.
+linux_os_info,show os version,cat /etc/os-release,"Prints the operating system identification data, including distribution name and version."
+linux_cpu_info,show cpu details,lscpu,"Displays detailed information about the CPU architecture, cores, and threads."
+linux_reboot,restart the server,sudo reboot,Immediately shuts down and restarts the operating system.
+linux_shutdown,shutdown the server,sudo shutdown -h now,Halts the system immediately and powers down the machine.
+linux_list_users,list all users,cat /etc/passwd,Outputs the user account database containing all registered system and human users.
+linux_kill_process,kill process by id,kill -9 <pid>,Sends the SIGKILL signal to forcefully terminate the process with the given ID.
+linux_kill_name,kill process by name,pkill -9 <process-name>,Forcefully terminates all running processes that match the specified name.
+net_open_ports,list open ports,sudo netstat -tulpn,Shows all listening TCP/UDP ports and the process IDs associated with them.
+net_check_ip,get my public ip,curl ifconfig.me,Makes an HTTP request to a simple service that echoes back your external IP address.
+net_ping_google,ping google,ping 8.8.8.8,Sends continuous ICMP echo requests to Google's public DNS to test network connectivity.
+net_flush_dns,flush dns cache,sudo systemd-resolve --flush-caches,Clears the local systemd-resolved DNS cache to force fresh lookups.
+net_download_file,download a file,wget <url>,Fetches the file located at the specified URL and saves it to the current directory.
+net_ssh_connect,ssh into a server,ssh <user>@<host>,Initiates a secure shell connection to the specified remote host.
+net_scp_upload,upload file via scp,scp <file> <user>@<host>:/path/,Securely copies a local file to the specified directory on a remote server.
+net_scp_download,download file via scp,scp <user>@<host>:/path/to/file .,Securely copies a remote file down to the current local directory.
+net_curl_headers,get http headers,curl -I <url>,Fetches and prints only the HTTP response headers for the given URL.
+net_test_port,check if port is open,nc -vz <host> <port>,Uses netcat to perform a zero-I/O TCP handshake to verify if a remote port is accessible.
+file_find_name,find a file by name,"find . -name ""<filename>""",Searches the current directory and all subdirectories for a file matching the exact name.
+file_find_large,find large files,find . -type f -size +1G,Locates all regular files within the current path that are larger than 1 Gigabyte.
+file_grep_text,search text in files,"grep -r ""<text>"" .",Recursively searches all files in the current directory for the specified string.
+file_count_lines,count lines in a file,wc -l <file>,Outputs the total number of newline characters (lines) present in the specified file.
+file_tail_logs,tail a log file,tail -f <file>,Outputs the last 10 lines of a file and actively waits to print any new lines appended to it.
+file_clear_file,empty a file,> <file>,Truncates the file to zero length without deleting it or changing its permissions.
+file_chmod_exec,make file executable,chmod +x <file>,"Adds execution permissions to the specified file for the owner, group, and others."
+file_chown_user,change file owner,sudo chown <user>:<group> <file>,Changes the user and group ownership of the specified file.
+file_tar_compress,compress a folder,tar -czvf <archive.tar.gz> <folder>/,Creates a gzip-compressed tar archive from the specified directory.
+file_tar_extract,extract a tar archive,tar -xzvf <archive.tar.gz>,Unpacks a gzip-compressed tarball into the current directory.
+file_zip_folder,zip a folder,zip -r <archive.zip> <folder>/,Recursively compresses the contents of a directory into a standard zip file.
+file_unzip_file,unzip a file,unzip <archive.zip>,Extracts the contents of a zip archive into the current working directory.
+file_symlink,create a symlink,ln -s <target> <link-name>,Creates a symbolic link pointing from the link name to the specified target path.
+file_tree_view,view folder structure,tree -L 2,"Displays the directory layout as a tree graph, limiting the depth to 2 levels."
+file_du_folder,check folder size,du -sh <folder>/,Calculates and prints the total summarized disk usage of the specified directory.
+file_sed_replace,find and replace in file,sed -i 's/<old>/<new>/g' <file>,"Performs an inline, global substitution replacing all instances of the old string with the new string."
+py_venv_create,create python virtual env,python3 -m venv venv,Generates a new isolated Python virtual environment in a directory named 'venv'.
+py_venv_activate,activate virtual env,source venv/bin/activate,Updates the shell environment to use the isolated Python interpreter and packages.
+py_pip_install,install requirements,pip install -r requirements.txt,Reads the requirements file and installs all listed Python packages.
+py_pip_freeze,save pip dependencies,pip freeze > requirements.txt,Outputs all currently installed Python packages and versions to a text file.
+py_pip_upgrade,upgrade pip,python -m pip install --upgrade pip,Updates the pip package manager itself to the newest available version.
+py_http_server,start simple web server,python -m http.server,Serves the current directory's files over HTTP on port 8000.
+py_pytest_run,run python tests,pytest,Discovers and executes all Python tests in the current directory and subdirectories.
+npm_init_y,init package.json quickly,npm init -y,Creates a default package.json file without prompting the user for input.
+npm_install_dev,install dev dependency,npm i -D <package-name>,Installs a package and adds it specifically to the devDependencies section.
+npm_run_dev,run dev script,npm run dev,Executes the 'dev' script defined in the package.json file.
+npm_cache_clean,clear npm cache,npm cache clean --force,Forcefully removes all data from the local npm cache to resolve corruption issues.
+node_run_script,run a node script,node <script.js>,Executes a JavaScript file using the Node.js runtime.
+aws_s3_ls,list s3 buckets,aws s3 ls,Lists all Amazon S3 buckets owned by the authenticated AWS account.
+aws_s3_sync_dir,sync folder to s3,aws s3 sync . s3://<bucket-name>,Uploads new and modified files from the current directory to the S3 bucket.
+aws_ec2_list,list ec2 instances,aws ec2 describe-instances --output table,Fetches details of all EC2 instances and formats the output as a table.
+aws_configure,configure aws cli,aws configure,"Prompts for AWS Access Key, Secret Key, Region, and Output format to set up credentials."
+aws_sts_caller,check aws identity,aws sts get-caller-identity,Returns the IAM ARN and Account ID of the currently active AWS credentials.
+aws_s3_mb,create s3 bucket,aws s3 mb s3://<bucket-name>,Makes a new S3 bucket with the specified name in the default region.
+gcp_auth_login,login to gcloud,gcloud auth login,Opens a browser to authenticate the Google Cloud CLI with your account.
+gcp_set_project,set gcp project,gcloud config set project <project-id>,Changes the active Google Cloud project for subsequent CLI commands.
+az_login,login to azure,az login,Initiates an authentication flow to connect the Azure CLI to your account.
+az_set_sub,set azure subscription,az account set --subscription <subscription-id>,Changes the active billing subscription context for the Azure CLI.
+tmux_new,start tmux session,tmux new -s <name>,Creates a new named terminal multiplexer session.
+tmux_attach,attach to tmux,tmux a -t <name>,Reconnects to an existing detached tmux session by name.
+tmux_list,list tmux sessions,tmux ls,Displays all currently running tmux sessions on the host.
+jq_pretty,pretty print json,jq . <file.json>,Parses a JSON file and outputs it to the console with proper formatting and color.
+make_build,run make build,make build,Executes the 'build' target defined in the local Makefile.
+systemctl_status,check service status,sudo systemctl status <service>,Displays the current operational state and recent logs for a systemd service.
+systemctl_restart,restart a service,sudo systemctl restart <service>,Stops and immediately starts a systemd background service.
+systemctl_enable,enable service on boot,sudo systemctl enable <service>,Configures a systemd service to start automatically when the machine boots up.
+journalctl_f,tail system logs,journalctl -f,Streams the live systemd journal logs to the console as they are generated.
+history_grep,search command history,"history | grep ""<search>""",Filters your terminal's command history for a specific keyword or command.
+alias_create,create a bash alias,alias <name>='<command>',Creates a temporary command shortcut in the current shell session.
+git_log_graph,show git log as graph,git log --graph --oneline,"Displays the commit history as a compact, text-based graph showing branch forks and merges."
+git_diff_file,view changes in a specific file,git diff <file>,Shows the unstaged modifications made to a specific file since the last commit.
+git_reset_hard,reset everything to last commit,git reset --hard HEAD,"Forcefully discards all staged and unstaged changes, returning the working tree to the last commit state."
+git_stash_list,list all saved stashes,git stash list,Shows a list of all currently saved stashes along with their reference names and messages.
+git_stash_apply,apply latest stash without dropping,git stash apply,Restores the changes from the most recent stash but keeps the stash in the list for later use.
+git_remote_show,show remote info,git remote show origin,"Displays detailed information about the default remote repository, including tracked branches."
+git_cherry_pick,cherry pick a commit,git cherry-pick <commit-hash>,Applies the changes introduced by a specific existing commit onto the current branch.
+git_tag_delete,delete a local tag,git tag -d <tag-name>,Removes a specific tag reference from the local repository.
+git_push_delete_tag,delete a remote tag,git push origin --delete <tag-name>,Instructs the remote repository to delete a specific previously pushed tag.
+git_commit_signoff,commit with signoff,"git commit -s -m ""<message>""","Adds a 'Signed-off-by' trailer to the commit message, often required by open source projects."
+git_fetch_all,fetch all remotes,git fetch --all,Downloads the latest changes from all configured remote repositories without merging them.
+git_merge_no_ff,merge with no fast-forward,git merge --no-ff <branch-name>,"Forces the creation of a merge commit even if a fast-forward was possible, preserving branch history."
+git_config_list,list all git configs,git config --list,"Displays all applied Git configuration settings from local, global, and system levels."
+git_clone_depth,shallow clone repository,git clone --depth 1 <url>,"Clones only the most recent commit of a repository, drastically reducing download size and time."
+git_branch_remote,list remote branches,git branch -r,Lists all branches that are currently tracking the remote repository.
+docker_ps_format,list containers with custom format,"docker ps --format ""table {{.Names}}\t{{.Status}}""",Lists running containers displaying only their names and current status in a clean table.
+docker_exec_root,exec as root user,docker exec -u 0 -it <container> bash,Opens an interactive shell inside a running container explicitly as the root user.
+docker_logs_since,show logs since timestamp,docker logs --since 30m <container>,Displays only the log entries generated by the container within the last 30 minutes.
+docker_volume_prune,remove unused volumes,docker volume prune -f,Deletes all anonymous and named volumes that are not currently attached to any container.
+docker_network_prune,remove unused networks,docker network prune -f,Deletes all custom Docker networks that do not have any connected containers.
+docker_image_history,show image build history,docker history <image>,"Displays the intermediate layers, commands, and sizes that make up a Docker image."
+docker_build_target,build specific multi-stage target,docker build --target <stage> -t <name> .,Stops the Dockerfile build process at a specific named stage rather than building the entire file.
+docker_commit_container,commit container to image,docker commit <container> <new-image>,Creates a new Docker image from a container's current changed state.
+docker_tag_image,tag an image,docker tag <image> <repository>:<tag>,Assigns a new alias and tag to an existing local image for pushing to a registry.
+docker_push_image,push image to registry,docker push <repository>:<tag>,Uploads a locally built or tagged image to a remote Docker container registry.
+docker_compose_stop,stop compose services without removing,docker compose stop,Halts all running containers defined in the compose file without deleting them or their networks.
+docker_stats_no_stream,get current docker stats once,docker stats --no-stream,Takes a single point-in-time snapshot of resource usage for all running containers without live-updating.
+docker_system_info,show docker system info,docker info,"Displays system-wide configuration details about the Docker daemon, storage driver, and plugins."
+docker_export_tar,export container to tar,docker export <container> > <file.tar>,"Flattens a container's filesystem into a single tar archive, discarding history and metadata."
+docker_import_tar,import tar to image,docker import <file.tar> <new-image>,Creates an empty Docker image and imports the contents of a tarball as its filesystem.
+kubectl_get_pods_wide,list pods with extra details,kubectl get pods -o wide,Displays pods with additional columns like their scheduled Node and internal IP address.
+kubectl_get_namespaces,list namespaces,kubectl get ns,Shows all logical namespaces currently configured within the Kubernetes cluster.
+kubectl_get_ingress,list ingress rules,kubectl get ingress,Displays configured ingress routing rules and their associated public endpoints/IPs.
+kubectl_describe_node,describe a node,kubectl describe node <node-name>,Shows comprehensive details about a worker node including allocatable resources and active pods.
+kubectl_top_pod,check pod cpu/memory,kubectl top pod <pod-name>,Fetches the current resource consumption for a specific pod using the metrics server.
+kubectl_rollout_history,check deployment history,kubectl rollout history deployment/<deployment>,Displays the revision history of a deployment to help identify targets for rollbacks.
+kubectl_rollout_undo,undo a deployment rollout,kubectl rollout undo deployment/<deployment>,Reverts the deployment back to its immediately previous known-good replica set revision.
+kubectl_set_env,set environment variable in deployment,kubectl set env deployment/<deployment> <KEY>=<VALUE>,Updates a deployment's pod template to inject a new or updated environment variable.
+kubectl_port_forward_pod,forward local port to pod,kubectl port-forward <pod-name> 8080:80,Tunnels traffic from your local machine's port 8080 to the pod's port 80.
+kubectl_cp_to_pod,copy file to pod,kubectl cp <local-file> <pod-name>:/path/,Transfers a local file directly into the filesystem of a running pod's primary container.
+kubectl_auth_cani,check if I can create deployments,kubectl auth can-i create deployments,Queries the RBAC authorization layer to see if your current user has the specified permission.
+kubectl_cluster_info,show cluster info,kubectl cluster-info,Displays the connection URLs for the Kubernetes master control plane and primary core services.
+kubectl_taint_node,taint a node,kubectl taint nodes <node-name> key=value:NoSchedule,Applies a taint to a node to repel pods from being scheduled there unless they tolerate it.
+kubectl_uncordon,uncordon a node,kubectl uncordon <node-name>,"Marks a previously cordoned node as schedulable again, allowing new pods to be placed on it."
+kubectl_explain_pod,explain pod spec,kubectl explain pod.spec,Prints the official API documentation for the structural fields allowed in a Pod specification.
+linux_who_is_logged_in,show logged in users,w,Displays who is currently logged into the system and what command they are actively running.
+linux_whoami,print current user,whoami,Outputs the effective username of the current logged-in user session.
+linux_id,print user and group ids,id,"Displays the real and effective user ID, group ID, and supplementary groups for the current user."
+linux_ps_grep,find process by name,ps aux | grep <process>,Lists all running processes and filters the output to only show lines matching the given name.
+linux_top_user,monitor user processes,top -u <username>,Runs the top interactive process viewer but filters it to only show processes owned by a specific user.
+linux_lsof_port,find process using port,sudo lsof -i :<port>,Lists any open file descriptors or processes currently bound to or listening on a specific network port.
+linux_daemon_reload,reload systemd configs,sudo systemctl daemon-reload,Tells systemd to rescan and reload all unit configuration files after a modification has been made.
+linux_crontab_list,list scheduled cron jobs,crontab -l,Displays all automated cron jobs currently scheduled for the logged-in user.
+linux_crontab_edit,edit scheduled cron jobs,crontab -e,Opens the current user's crontab file in the default text editor to add or modify scheduled tasks.
+linux_dmesg_tail,tail kernel logs,dmesg -w,"Prints the kernel ring buffer logs and waits, streaming any new hardware or kernel-level messages."
+linux_journalctl_boot,show logs since last boot,journalctl -b,Displays all systemd logs generated since the machine was most recently rebooted.
+linux_df_inode,check inode usage,df -i,"Shows the amount of used and available index nodes (inodes) on the system, independent of disk size."
+linux_watch_cmd,watch command output repeatedly,watch -n 1 <command>,Executes a command every 1 second in a full-screen loop to easily monitor changing output.
+linux_env_vars,list all environment variables,printenv,Displays all exported environment variables currently active in the shell session.
+linux_clear_terminal,clear terminal screen,clear,Clears the scrollback buffer and resets the terminal display output.
+linux_tail_n,show last 50 lines,tail -n 50 <file>,Outputs exactly the final 50 lines of the specified text file.
+linux_head_n,show first 20 lines,head -n 20 <file>,Outputs exactly the first 20 lines of the specified text file.
+linux_less_wrap,view file without wrapping lines,less -S <file>,Opens a large file for interactive reading but chops long lines instead of wrapping them to the next line.
+linux_find_mtime,find files modified in last 7 days,find . -type f -mtime -7,Searches for all regular files in the directory tree that were changed less than 7 days ago.
+linux_fd_type,find directories fast,fd -t d <pattern>,Uses the modern 'fd' utility to quickly locate directories matching a specific naming pattern.
+linux_rg_hidden,search text including hidden files,rg --hidden <search-term>,"Uses ripgrep to search for a string blazing fast, explicitly including dotfiles in the search."
+linux_grep_inverse,find lines not matching pattern,grep -v <pattern> <file>,Filters a file to output exclusively the lines that DO NOT contain the specified search string.
+linux_awk_sum,sum a column of numbers,awk '{s+=$1} END {print s}' <file>,"Reads a file of numbers, accumulates the values in the first column, and prints the total sum."
+linux_sed_in_place,replace text in file,sed -i 's/<old>/<new>/g' <file>,"Edits a file completely in-place, globally substituting all occurrences of a string with a new one."
+linux_chmod_recursive,recursively set folder permissions,chmod -R 755 <folder>,"Changes the access permissions of a directory and all files inside it to read/write/execute for owner, and read/execute for others."
+linux_chown_recursive,recursively change folder owner,sudo chown -R <user>:<group> <folder>,Updates the user and group ownership of a directory and all its contents simultaneously.
+linux_tar_list,list contents of tar archive,tar -tvf <archive.tar.gz>,Displays the file structure inside a compressed tarball without actually extracting anything.
+linux_ls_sort_time,list files sorted by time,ls -lt,"Lists files in long format, sorted by modification date with the newest files appearing at the top."
+linux_ls_hidden,list all files including hidden,ls -la,"Displays all files and directories, including those starting with a dot, in a detailed list format."
+linux_tree_dir,show directory tree,tree,Outputs a visual ASCII representation of the complete folder hierarchy for the current path.
+net_curl_post_json,post json via curl,"curl -X POST -H ""Content-Type: application/json"" -d '{""key"":""value""}' <url>",Sends an HTTP POST request containing a formatted JSON payload to the target URL.
+net_curl_ignore_ssl,curl ignore ssl warning,curl -k <url>,Forces curl to proceed with the connection even if the server's SSL certificate is invalid or self-signed.
+net_ping_count,ping 4 times,ping -c 4 <host>,Sends exactly four ICMP network packets to a remote host and then gracefully exits.
+net_ip_address,show network interfaces,ip a,Displays detailed configuration and IP address information for all active networking interfaces.
+net_ss_listening,show listening sockets,ss -lntu,Displays all active TCP and UDP listening sockets currently bound to the local machine.
+net_nmap_fast,fast port scan,nmap -F <host>,Performs a quick network scan checking only the top 100 most commonly used ports.
+net_dig_short,get ip of domain,dig +short <domain>,Queries the DNS system and outputs only the raw IP address resolved for the provided domain name.
+net_wget_continue,resume wget download,wget -c <url>,Continues fetching a partially downloaded file from where it was previously interrupted.
+net_wget_output,wget save as filename,wget -O <filename> <url>,Downloads the remote resource and explicitly saves it using the specified custom file name.
+net_nc_port_scan,test if port is open,nc -zv <host> <port>,Uses netcat to verify if a TCP connection can be established to a specific port without sending data.
+aws_s3_cp,upload file to s3,aws s3 cp <file> s3://<bucket>/,Transfers a local file into a specific Amazon S3 bucket path.
+aws_ec2_start,start ec2 instance,aws ec2 start-instances --instance-ids <id>,Sends a command to the AWS API to boot up a previously stopped EC2 virtual machine.
+aws_eks_update_config,update kubeconfig for eks,aws eks update-kubeconfig --name <cluster>,Automatically fetches cluster details and writes the authentication context to your local kubeconfig file.
+aws_ssm_get_param,get ssm parameter,aws ssm get-parameter --name <param-name> --with-decryption,Retrieves a stored value or secure string from the AWS Systems Manager Parameter Store.
+aws_lambda_invoke,invoke lambda function,aws lambda invoke --function-name <name> out.json,Triggers an AWS Lambda function synchronously and saves its return payload to a local file.
+aws_cloudformation_deploy,deploy cloudformation stack,aws cloudformation deploy --template-file <file.yml> --stack-name <name>,Creates or updates an AWS infrastructure stack based on the provided YAML template.
+gcp_config_set,set default gcp zone,gcloud config set compute/zone <zone>,Configures the Google Cloud CLI to use a specific default zone for compute engine operations.
+gcp_projects_list,list gcp projects,gcloud projects list,Displays a table of all Google Cloud projects your currently authenticated account has access to.
+az_account_show,show active azure account,az account show -o table,Prints out the current active subscription and tenant details for your Azure CLI session.
+az_vm_list,list azure vms,az vm list -o table,Fetches all virtual machines in the current Azure subscription and formats them nicely in a table.
+tf_init,initialize terraform,terraform init,Downloads necessary provider plugins and initializes the Terraform working directory.
+tf_plan,run terraform plan,terraform plan,Evaluates configuration files and generates an execution plan showing what infrastructure changes will occur.
+tf_apply_auto,apply terraform without prompt,terraform apply -auto-approve,Executes the infrastructure plan and builds the resources immediately without asking for manual 'yes' confirmation.
+tf_fmt,format terraform files,terraform fmt,Automatically rewrites all Terraform configuration files to adhere to a canonical stylistic format.
+tf_output,show terraform outputs,terraform output,Displays the evaluated values of all defined output variables from the current Terraform state file.
+git_init_repo,init git repo,git init,"Initializes a brand new, empty Git repository in the current directory."
+git_status_short,short git status,git status -s,"Displays the working tree status in a highly compact, short-format output."
+git_add_all,add all files,git add .,"Stages all new, modified, and deleted files in the current directory for the next commit."
+git_add_patch,stage files interactively,git add -p,Allows you to interactively review and stage specific chunks (hunks) of changes.
+git_commit_quick,quick commit,"git commit -m ""<msg>""",Creates a new commit containing the currently staged changes with the specified message.
+git_push_u,push and set upstream,git push -u origin <branch>,Pushes the local branch to the remote and sets it as the default upstream tracking branch.
+git_pull_rebase,pull with rebase,git pull --rebase,Fetches remote changes and rebases local commits on top of them instead of creating a merge commit.
+git_fetch_origin,fetch origin,git fetch origin,"Downloads commits, files, and refs from the 'origin' remote without merging them into your working copy."
+git_checkout_new,create and switch branch,git checkout -b <branch>,Creates a new branch and immediately switches your working directory to it.
+git_switch_back,switch to previous branch,git switch -,Quickly toggles back to the branch you were previously working on.
+git_branch_list,list all branches,git branch -a,Displays all local and remote-tracking branches available in the repository.
+git_log_n,show last 3 commits,git log -n 3,Limits the commit history output to only display the 3 most recent commits.
+git_show_head,show current commit,git show HEAD,Displays the changes and message of the commit currently checked out.
+git_restore_file,discard file changes,git restore <file>,Reverts an unstaged file back to its state in the last commit.
+git_restore_staged,unstage file,git restore --staged <file>,Removes a file from the staging area but keeps its modifications in the working tree.
+docker_ps_a,list all containers,docker ps -a,"Shows all Docker containers on the system, including those that are stopped or exited."
+docker_image_ls,list docker images,docker images,Displays all locally downloaded and built Docker images.
+docker_build_t,build docker image,docker build -t <name> .,Builds a Docker image from the Dockerfile in the current directory and tags it.
+docker_run_p,run container with port,docker run -p 8080:80 <image>,Starts a container and maps port 80 inside the container to 8080 on the host.
+docker_run_v,run container with volume,docker run -v $(pwd):/app <image>,Mounts the current host directory into the container at the /app path.
+docker_run_rm,run ephemeral container,docker run --rm <image>,Starts a container that will automatically be deleted as soon as it stops.
+docker_stop_cid,stop a container,docker stop <container>,Gracefully halts a running container by sending a SIGTERM signal.
+docker_rm_cid,delete a container,docker rm <container>,Permanently removes a stopped container from the host system.
+docker_rmi_img,delete an image,docker rmi <image>,Removes a local Docker image from the host system.
+docker_pull_img,pull an image,docker pull <image>,Downloads an image from a container registry (like Docker Hub) to the local machine.
+docker_push_img,push an image,docker push <image>,Uploads a locally tagged image to a remote container registry.
+docker_logs_tail,tail docker logs,docker logs -f <container>,Continuously streams the standard output and error logs of a running container.
+docker_compose_up,start docker compose,docker compose up,"Builds, (re)creates, starts, and attaches to containers for a given compose stack."
+docker_compose_down,stop docker compose,docker compose down,"Stops containers and removes containers, networks, volumes, and images created by 'up'."
+docker_exec_sh,shell into container,docker exec -it <container> sh,Opens an interactive Bourne shell session inside a running container.
+kubectl_get_po,get pods,kubectl get po,Lists all pods in the current active namespace.
+kubectl_get_deploy,get deployments,kubectl get deploy,Lists all deployment resources in the current active namespace.
+kubectl_get_svc,get services,kubectl get svc,Lists all services and their cluster IPs in the current active namespace.
+kubectl_logs_pod,get pod logs,kubectl logs <pod>,Retrieves the standard output logs from the specified pod's primary container.
+kubectl_delete_po,delete pod,kubectl delete po <pod>,Deletes the specified pod resource from the cluster.
+kubectl_delete_deploy,delete deployment,kubectl delete deploy <deploy>,Deletes a deployment and subsequently terminates all its managed pods.
+kubectl_apply_yaml,apply yaml,kubectl apply -f <file.yml>,Creates or updates Kubernetes resources based on the provided YAML manifest.
+kubectl_create_ns,create namespace,kubectl create ns <ns>,Provisions a new logical namespace boundary within the cluster.
+kubectl_config_get_ctx,list contexts,kubectl config get-contexts,Displays all available cluster connections and user contexts defined in kubeconfig.
+kubectl_config_use_ctx,switch context,kubectl config use-context <ctx>,Changes the active Kubernetes cluster context.
+kubectl_describe_po,describe pod,kubectl describe po <pod>,"Shows detailed lifecycle events, conditions, and configuration for a specific pod."
+kubectl_exec_sh,shell into pod,kubectl exec -it <pod> -- sh,Opens an interactive shell terminal inside the primary container of a pod.
+kubectl_scale_po,scale deployment,kubectl scale deploy <deploy> --replicas=<n>,Adjusts the desired number of pod instances for a specific deployment.
+kubectl_port_forward,port forward pod,kubectl port-forward <pod> <local>:<remote>,Creates a tunnel routing a local machine port directly to a port on a pod.
+kubectl_get_nodes,list nodes,kubectl get nodes,Displays the status and versions of all worker nodes in the cluster.
+linux_ls_lha,list files details,ls -lha,"Lists all files, including hidden ones, with human-readable sizes and detailed permissions."
+linux_cd_back,go back one dir,cd -,Changes the current working directory to the previous directory you were in.
+linux_pwd,print working dir,pwd,Outputs the absolute path of the current working directory.
+linux_mkdir_p,make nested dirs,mkdir -p <dir/sub>,"Creates a directory structure, automatically creating any missing parent directories."
+linux_rm_rf,force delete folder,rm -rf <dir>,Recursively and forcefully deletes a directory and all its contents without prompting.
+linux_cp_r,copy folder,cp -r <src> <dest>,Recursively copies a directory and all its internal files to a new destination.
+linux_mv_file,move or rename file,mv <src> <dest>,Moves a file to a new location or renames it in place.
+linux_touch_file,create empty file,touch <file>,Creates a new empty file or updates the modification timestamp of an existing one.
+linux_cat_file,print file contents,cat <file>,Reads a file and outputs its entire contents to the standard output.
+linux_less_file,view file contents,less <file>,"Opens a file in an interactive pager, allowing you to scroll through it without loading it all into memory."
+linux_head_file,show top of file,head <file>,Prints the first 10 lines of the specified file.
+linux_tail_file,show bottom of file,tail <file>,Prints the last 10 lines of the specified file.
+linux_grep_i,case insensitive search,"grep -i ""<text>"" <file>","Searches for a specific string within a file, ignoring uppercase/lowercase differences."
+linux_find_name,find file by name,"find . -name ""<name>""",Recursively searches the current directory for files matching the given name.
+linux_chmod_755,make script executable,chmod 755 <file>,"Grants read and execute permissions to everyone, and write permissions only to the owner."
+linux_top,show running processes,top,"Displays a live-updating, interactive list of system processes sorted by CPU usage."
+linux_htop,interactive process viewer,htop,"A colorful, interactive, and more user-friendly alternative to the standard 'top' command."
+linux_df_h,check disk space,df -h,"Shows available and used disk space on mounted filesystems in human-readable formats (GB, MB)."
+linux_du_sh,check folder size,du -sh <dir>,Calculates and displays the total summarized size of a specific directory.
+linux_free_m,check free memory,free -m,"Displays the total, used, and available system RAM and Swap space in megabytes."
+linux_ps_aux,list all processes,ps aux,Outputs a static snapshot of every currently running process on the system.
+linux_kill_pid,kill a process,kill <pid>,Sends a SIGTERM signal to request graceful termination of a specific process ID.
+linux_kill_9,force kill process,kill -9 <pid>,Sends a SIGKILL signal to immediately and forcefully terminate a process ID.
+linux_uptime,check uptime,uptime,"Shows how long the system has been running, user count, and system load averages."
+linux_whoami,who am i,whoami,Prints the effective username of the current logged-in user.
+net_ping_host,ping a host,ping <host>,Sends ICMP echo requests to a network host to check connectivity and latency.
+net_curl_get,http get request,curl <url>,Fetches the raw HTML or response body from a URL and prints it to standard output.
+net_curl_I,http headers only,curl -I <url>,Fetches only the HTTP headers from a URL without downloading the body content.
+net_wget_file,download a file,wget <url>,Downloads the file from the specified URL and saves it in the current directory.
+net_nc_vz,test port open,nc -vz <host> <port>,Uses netcat to test if a specific TCP port is open on a remote host.
+net_ip_a,show ip addresses,ip a,"Displays network interface details, including assigned IP and MAC addresses."
+net_dig_domain,dns lookup,dig <domain>,Queries DNS servers to retrieve the associated IP records for a domain name.
+net_nslookup,dns lookup short,nslookup <domain>,Queries the system's configured DNS resolver for a domain's IP address.
+net_ssh_user,ssh into server,ssh <user>@<host>,Connects to a remote server securely over the SSH protocol.
+net_scp_to,scp to server,scp <file> <user>@<host>:<path>,Securely copies a local file to a specified path on a remote server.
+npm_install_all,npm install,npm install,Installs all dependencies listed in the local package.json file.
+npm_install_pkg,npm install package,npm i <pkg>,Installs a specific Node.js package and adds it to dependencies.
+npm_install_dev,npm install dev package,npm i -D <pkg>,Installs a Node.js package and adds it to the devDependencies list.
+npm_run_start,npm start,npm start,Executes the 'start' script defined in package.json.
+npm_run_test,npm test,npm test,Executes the 'test' script defined in package.json.
+npm_init_y,npm init quick,npm init -y,Generates a default package.json without asking interactive questions.
+yarn_install,yarn install,yarn,Installs all dependencies listed in package.json using Yarn.
+yarn_add,yarn add package,yarn add <pkg>,Adds a new package to the project dependencies using Yarn.
+pip_install_pkg,pip install,pip install <pkg>,Downloads and installs a specific Python package from PyPI.
+pip_install_reqs,pip install requirements,pip install -r requirements.txt,Installs all Python packages listed in a requirements text file.
+pip_freeze,pip freeze,pip freeze > reqs.txt,Exports all currently installed Python packages and versions to a text file.
+util_tar_czf,create tar gzip,tar -czf <archive.tgz> <dir>,Compresses a directory into a single gzipped tar archive file.
+util_tar_xzf,extract tar gzip,tar -xzf <archive.tgz>,Unpacks a gzipped tar archive into the current directory.
+util_zip_r,zip a folder,zip -r <archive.zip> <dir>,Recursively compresses a directory and its contents into a standard zip file.
+util_unzip,unzip a file,unzip <archive.zip>,Extracts files from a zip archive into the current directory.
+util_date,show current date,date,Prints the system's current date and time.
+aws_s3_ls,list s3 buckets,aws s3 ls,Lists all S3 buckets available in the authenticated AWS account.
+aws_s3_cp,upload to s3,aws s3 cp <file> s3://<bucket>/,Uploads a local file to the specified S3 bucket.
+aws_s3_sync,sync folder to s3,aws s3 sync <dir> s3://<bucket>/,Uploads only new and modified files from a local directory to an S3 bucket.
+aws_ec2_desc,list ec2 instances,aws ec2 describe-instances,Retrieves a verbose JSON block describing all EC2 instances in the region.
+aws_sts_id,get aws account id,aws sts get-caller-identity,Shows the active IAM user ARN and Account ID for the current CLI session.
+brew_update,update homebrew,brew update,Fetches the newest version of Homebrew and all formulae from GitHub.
+brew_upgrade,upgrade installed packages,brew upgrade,Upgrades all outdated packages installed via Homebrew to their latest versions.
+brew_install,install package via brew,brew install <package>,Downloads and installs a specific package using the Homebrew package manager.
+brew_search,search for brew package,brew search <name>,Searches the Homebrew tap repositories for formulae or casks matching the name.
+pbcopy_file,copy file to clipboard,pbcopy < <file>,Copies the entire contents of a file directly into the macOS system clipboard.
+pbpaste_file,paste clipboard to file,pbpaste > <file>,Writes the current contents of the macOS system clipboard into a file.
+open_dir,open current dir in finder,open .,Opens the current working directory in the macOS Finder application.
+systemctl_mask,disable service completely,sudo systemctl mask <service>,"Symlinks a systemd service to /dev/null, preventing it from being started manually or automatically."
+systemctl_unmask,unmask a service,sudo systemctl unmask <service>,"Removes the /dev/null symlink for a systemd service, allowing it to be started again."
+ufw_enable,enable firewall,sudo ufw enable,Turns on the Uncomplicated Firewall (UFW) to enforce configured traffic rules.
+ufw_allow_ssh,allow ssh through firewall,sudo ufw allow ssh,Adds a firewall rule to allow incoming traffic on the default SSH port (22).
+ufw_status,check firewall status,sudo ufw status verbose,Displays the current status and active rule set of the Uncomplicated Firewall.
+openssl_gen_rsa,generate rsa private key,openssl genrsa -out private.key 2048,Creates a new 2048-bit RSA private key and saves it to a file.
+openssl_req_csr,create certificate signing request,openssl req -new -key private.key -out req.csr,Generates a CSR using an existing private key to apply for an SSL certificate.
+openssl_check_cert,view local ssl certificate,openssl x509 -in cert.crt -text -noout,Decodes and displays the details of an X.509 certificate file in plain text.
+openssl_test_server,test remote ssl certificate,openssl s_client -connect <host>:443,Connects to a remote server over HTTPS to debug and verify its SSL/TLS certificate chain.
+base64_encode,encode string to base64,"echo -n ""<text>"" | base64",Converts a plain text string into a Base64 encoded string.
+base64_decode,decode base64 string,"echo -n ""<base64>"" | base64 --decode",Decodes a Base64 encoded string back into its original plain text format.
+xxd_hexdump,create hex dump of file,xxd <file>,Reads a binary or text file and outputs a standard hexadecimal dump.
+gpg_encrypt,encrypt file with gpg,gpg -c <file>,"Encrypts a file symmetrically using a passphrase, creating a .gpg output file."
+gpg_decrypt,decrypt gpg file,gpg -d <file.gpg>,Decrypts a previously encrypted GPG file and outputs the contents or saves them.
+tar_lzma,create xz compressed tarball,tar -cJf <archive.tar.xz> <dir>,Archives and compresses a directory using the highly efficient xz (LZMA) algorithm.
+tar_extract_lzma,extract xz compressed tarball,tar -xJf <archive.tar.xz>,Extracts the contents of an xz-compressed tar archive into the current directory.
+rsync_dry_run,dry run rsync sync,rsync -avn <src>/ <dest>/,Simulates a file synchronization to show what would be copied or deleted without making changes.
+rsync_bwlimit,limit rsync bandwidth,rsync -av --bwlimit=1000 <src> <dest>,Synchronizes files while capping the network transfer speed at 1000 Kilobytes per second.
+iperf3_server,start network speed test server,iperf3 -s,Starts an iperf3 server daemon listening for incoming network bandwidth test connections.
+tcpdump_port,capture traffic on port,sudo tcpdump -i any port 80,Sniffs and displays all network packets flowing across any interface on port 80.
+tcpdump_write,save packet capture to file,sudo tcpdump -w capture.pcap,Records captured network traffic to a PCAP file for later analysis in Wireshark.
+lsof_user,list files opened by user,lsof -u <username>,"Displays all open files, sockets, and pipes currently held by processes owned by the user."
+fuser_kill,kill process locking file,fuser -k <file>,Finds and immediately kills any process that is currently holding a lock on the specified file.
+iostat_disk,monitor disk io usage,iostat -xz 1,"Displays continuous, detailed statistics for CPU utilization and disk I/O throughput."
+vmstat_mem,monitor virtual memory,vmstat 1,"Streams real-time metrics about system memory, swap, IO, system interrupts, and CPU usage."
+dstat_all,comprehensive system resource monitor,dstat,"Provides a versatile, real-time replacement for vmstat, iostat, and netstat in a single view."
+lsblk_tree,list block storage devices,lsblk,"Displays a tree-like view of all attached hard drives, partitions, and their mount points."
+blkid_uuid,show partition uuids,blkid,Outputs the Universally Unique Identifiers (UUIDs) and filesystem types for all disk partitions.
+history_clear,clear terminal history,history -c,Erases the command history for the current shell session.
+history_delete_line,delete specific history entry,history -d <line-number>,Removes a single specific command from your shell's history log by its line number.
+ncdu_scan,interactive disk usage analyzer,ncdu /,Scans the root filesystem and opens a curses-based interactive tool to find large files.
+tldr_cmd,get quick command examples,tldr <command>,"Fetches community-driven, simplified manual pages providing practical examples for a command."
+neofetch_sys,display system info logo,neofetch,Prints system information alongside an ASCII art logo of the Linux distribution or OS.
+tmux_detach,detach current tmux session,tmux detach,Leaves the current tmux session running in the background and returns to the normal shell.
+screen_resume,resume detached screen session,screen -r,Reattaches to a previously detached GNU screen session.
+chattr_immutable,make file unchangeable,sudo chattr +i <file>,"Sets the immutable attribute on a file, preventing it from being deleted or modified even by root."
+chattr_undo,remove immutable flag,sudo chattr -i <file>,"Removes the immutable attribute, allowing a file to be modified or deleted again."
+awk_csv_col,print specific csv column,"awk -F, '{print $2}' <file.csv>",Parses a comma-separated file and prints only the contents of the second column.
+sed_remove_empty,remove blank lines,sed -i '/^$/d' <file>,"Modifies a file in place, deleting all entirely blank lines."
+git_reflog_show,view local git history,git reflog,"Displays a log of every change made to the local repository's HEAD, useful for recovering lost commits."
+git_archive_zip,export git repo to zip,git archive --format=zip HEAD > repo.zip,Creates a clean ZIP archive of the current codebase without the .git tracking directory.
+git_bisect_start,start git bisect,git bisect start,Initiates a binary search mode to track down the exact commit that introduced a bug.
+git_bisect_bad,mark current commit as bad,git bisect bad,Tells the git bisect process that the current code state contains the bug being hunted.
+git_bisect_good,mark commit as good,git bisect good <commit-hash>,"Marks a past commit as known-good, allowing git to narrow down the faulty commit."
+git_worktree_add,checkout branch to new folder,git worktree add <path> <branch>,"Creates a linked working tree, allowing you to check out a different branch in a separate directory."
+git_commit_no_verify,bypass git pre-commit hooks,"git commit --no-verify -m ""<msg>""",Forces a commit to proceed by skipping any pre-commit linting or testing hooks.
+git_rebase_abort,abort in-progress rebase,git rebase --abort,Cancels an ongoing rebase operation and returns the branch to its previous state.
+kubectl_patch_svc,modify service type,"kubectl patch svc <svc> -p '{""spec"": {""type"": ""LoadBalancer""}}'",Directly updates a specific field within a Kubernetes resource without needing to edit the YAML file.
+kubectl_kustomize_build,render kustomize manifests,kubectl kustomize <dir>,Compiles and prints the final Kubernetes YAML manifests generated from a kustomization directory.
+kubectl_rollout_pause,pause deployment rollout,kubectl rollout pause deployment/<name>,"Temporarily halts an ongoing rolling update to a deployment, useful for canary testing."
+kubectl_rollout_resume,resume deployment rollout,kubectl rollout resume deployment/<name>,Resumes a previously paused rolling update for a deployment.
+kubectl_logs_previous,view crashed pod logs,kubectl logs -p <pod>,"Fetches the logs from a previous, crashed instance of a container within a pod."
+kubectl_wait_pod,wait for pod to be ready,kubectl wait --for=condition=Ready pod/<pod>,Blocks terminal execution until the specified pod reaches the 'Ready' state.
+kubectl_top_pods_sort,sort pods by memory,kubectl top pods --sort-by=memory,Displays pod resource utilization sorted with the highest memory consumers at the top.
+docker_system_df,check docker disk usage,docker system df,"Displays a breakdown of how much disk space is being used by images, containers, and volumes."
+docker_network_inspect,inspect docker network,docker network inspect <network>,Outputs detailed JSON configuration and connected containers for a specific Docker network.
+docker_commit_msg,commit container with message,"docker commit -m ""<msg>"" <container> <image>","Saves a container's state to a new image, adding a descriptive commit message."
+docker_save_gzip,save image and gzip,docker save <image> | gzip > image.tar.gz,Exports a Docker image and pipes it directly into gzip to save disk space.
+docker_compose_logs_f,tail compose logs,docker compose logs -f,Continuously streams the combined log output from all services in a Docker Compose stack.
+docker_compose_ps,list compose containers,docker compose ps,Lists the status and mapped ports of all containers managed by the current docker-compose file.
+aws_secrets_get,get aws secret,aws secretsmanager get-secret-value --secret-id <id>,Retrieves the encrypted value of a stored credential from AWS Secrets Manager.
+aws_kms_decrypt,decrypt with aws kms,aws kms decrypt --ciphertext-blob fileb://<file> --output text --query Plaintext | base64 --decode,Uses an AWS KMS key to decrypt a binary ciphertext file back into plaintext.
+aws_sqs_receive,poll sqs queue,aws sqs receive-message --queue-url <url>,Retrieves one or more messages currently waiting in an Amazon SQS message queue.
+aws_sns_publish,send sns notification,"aws sns publish --topic-arn <arn> --message ""<text>""","Dispatches a message to an Amazon SNS topic, distributing it to all subscribers."
+aws_logs_tail,tail cloudwatch logs,aws logs tail <log-group> --follow,Streams live log events from an Amazon CloudWatch Logs group to the console.
+gcloud_compute_ssh,ssh into gcp vm,gcloud compute ssh <instance-name>,Connects to a Google Compute Engine virtual machine securely using automatically managed SSH keys.
+gcloud_run_deploy,deploy to cloud run,gcloud run deploy --image <image>,Deploys a containerized application directly to Google Cloud Run's serverless environment.
+az_webapp_log,tail azure web app logs,az webapp log tail --name <app> --resource-group <rg>,Streams the live application and web server logs from an Azure App Service.
+az_storage_blob_ls,list azure blobs,az storage blob list --container-name <container> -o table,Lists the contents of an Azure Blob Storage container formatted as a table.
+terraform_validate,validate terraform config,terraform validate,Checks whether the Terraform configuration files are syntactically valid and internally consistent.
+terraform_state_list,list terraform resources,terraform state list,Outputs a list of all infrastructure resources currently tracked in the Terraform state file.
+terraform_workspace_new,create terraform workspace,terraform workspace new <name>,Creates and switches to a new isolated Terraform workspace for managing parallel environments.
+npm_outdated,check for outdated npm packages,npm outdated,Scans the project dependencies and lists packages that have newer versions available.
+npm_audit,run security audit,npm audit,Checks the project's dependency tree for known security vulnerabilities.
+yarn_upgrade_interactive,interactive yarn upgrade,yarn upgrade-interactive,Opens an interactive terminal UI to select which yarn packages to upgrade.
+pip_show,show pip package details,pip show <pkg>,"Displays version, summary, license, and installation path for an installed Python package."
+pip_check,check pip broken dependencies,pip check,Verifies that all installed Python packages have compatible dependencies.
+python_m_json,pretty print json with python,python -m json.tool <file.json>,Uses Python's built-in JSON module to format and pretty-print a JSON file.
+python_m_timeit,benchmark python code,"python -m timeit ""<python-code>""",Executes a short Python snippet multiple times to measure its average execution speed.
+sqlite3_csv_import,import csv to sqlite,"sqlite3 <db> -cmd "".mode csv"" "".import <file.csv> <table>""",Imports a CSV file directly into a new or existing table in a SQLite database.
+sqlite3_dump,dump sqlite database to sql,sqlite3 <db> .dump > backup.sql,Exports an entire SQLite database schema and data into a text file containing SQL statements.
+psql_list_dbs,list postgres databases,"psql -U <user> -c ""\l""",Connects to PostgreSQL and lists all available databases on the server.
+mysql_dump_db,backup mysql database,mysqldump -u <user> -p <db> > backup.sql,Creates a logical SQL dump backup of a MySQL database.
+redis_cli_ping,ping redis server,redis-cli ping,Sends a PING command to a Redis server to verify that the daemon is running and responsive.
+redis_cli_keys,list all redis keys,"redis-cli keys ""*""",Retrieves all keys stored in the current Redis database (not recommended for large production DBs).
+mongo_export,export mongo collection,mongoexport --db <db> --collection <coll> --out <file.json>,Dumps the contents of a MongoDB collection to a standard JSON file.
+curl_resolve,curl force dns resolution,curl --resolve <domain>:443:<ip> https://<domain>,"Forces curl to route requests for a specific domain directly to a custom IP address, bypassing DNS."
+curl_silent_fail,curl silent but fail on error,curl -sSf <url>,"Downloads a URL silently without a progress bar, but returns a non-zero exit code if the server returns an error."
+curl_time_total,curl measure response time,"curl -o /dev/null -s -w ""%{time_total}\n"" <url>",Performs a request and prints only the total time it took to complete in seconds.
+grep_recursive_line_num,grep recursive with line numbers,"grep -rn ""<text>"" .","Searches for text recursively in the current folder, printing the filename and the exact line number of the match."
+grep_words_only,grep match whole words only,"grep -w ""<word>"" <file>","Ensures grep only matches exact, whole words, ignoring substrings within larger words."
+find_exec_chmod,find files and make executable,"find . -type f -name ""*.sh"" -exec chmod +x {} \;",Locates all shell script files and applies execution permissions to each of them.
+find_delete_old,delete files older than 30 days,find /var/log -type f -mtime +30 -delete,Finds and automatically deletes files in a directory that haven't been modified in over 30 days.
+watch_nvidia_smi,watch gpu usage,watch -n 1 nvidia-smi,"Continuously monitors GPU utilization and memory usage, refreshing the display every second."
+ss_tcp_established,list established tcp connections,ss -t -a state established,"Uses socket statistics to display all active, established TCP network connections."

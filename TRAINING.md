@@ -87,16 +87,6 @@ This writes:
 
 Use **train** for optimization, **val** for monitoring / early stopping, and **test** only for final comparison with the baseline (do not tune on the test set).
 
-### Built-in sample data (no CSV)
-
-Regenerate the small bundled example set:
-
-```bash
-python training/build_sample_dataset.py
-```
-
-Then split as above with `--input training/data/sft_examples.jsonl`.
-
 ## Verify tokenizer / chat template
 
 Confirms the Qwen instruct tokenizer has a `chat_template` (required for correct SFT formatting):
@@ -170,7 +160,7 @@ Use a **separate** virtualenv for llama.cpp’s `requirements.txt` (not necessar
 ```bash
 cd /path/to/llama.cpp
 python3.12 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 python -m pip install -U pip
 python -m pip install -r requirements.txt
 ```
@@ -184,10 +174,11 @@ Example (adjust the snapshot hash to match your cache):
 ```bash
 SNAP=~/.cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-7B-Instruct/snapshots/<commit-hash>
 
+# #special tokens may not exist, seems to be ok.
 cp "$SNAP"/tokenizer* "$SNAP"/special_tokens_map.json \
-  /path/to/nli/training/outputs/lora_merged/ 2>/dev/null || true
+  ../nli/training/outputs/lora_merged/
 cp "$SNAP"/vocab.json "$SNAP"/merges.txt \
-  /path/to/nli/training/outputs/lora_merged/ 2>/dev/null || true
+  ../nli/training/outputs/lora_merged/
 ```
 
 Confirm **`tokenizer.model`** exists in `lora_merged` if the converter requires SentencePiece.
@@ -206,8 +197,8 @@ From the **llama.cpp** repo root (with its venv activated):
 
 ```bash
 python convert_hf_to_gguf.py \
-  /path/to/nli/training/outputs/lora_merged \
-  --outfile /path/to/nli/training/outputs/lora_merged-f16.gguf
+  ../nli/training/outputs/lora_merged \
+  --outfile ../nli/training/outputs/lora_merged-f16.gguf
 ```
 
 If **`AutoTokenizer`** errors appear during **Set model tokenizer**, align **`transformers`** with llama.cpp’s requirements (often `transformers>=4.43,<5`).
@@ -218,8 +209,8 @@ Many Ollama workflows use **Q4_K_M**. After building llama.cpp:
 
 ```bash
 ./build/bin/llama-quantize \
-  /path/to/lora_merged-f16.gguf \
-  /path/to/lora_merged-Q4_K_M.gguf \
+  ../nli/training/outputs/lora_merged-f16.gguf \
+  ../nli/training/outputs/lora_merged-Q4_K_M.gguf \
   Q4_K_M
 ```
 
