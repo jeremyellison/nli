@@ -67,18 +67,33 @@ EXPLORATION_SUFFIX = (
     "If multiple roots are listed, set \"root\" on each tool to the label you are reading "
     '(e.g. \"project\" for the main repo root when shown). Omit \"root\" only to use the '
     "default root (the project root when present, otherwise the single listed root). "
-    "You may respond with ONE JSON object only (no markdown, no code fences). "
-    'Either (1) explore: {"thinking":"brief reasoning","tools":['
-    '{"name":"list_dir","root":"project","path":"."},'
-    '{"name":"read_file","root":"project","path":"relative/path"}]} '
-    'or (2) final: {"thinking":"brief reasoning","command":"shell command","explanation":"why"}. '
+    "Respond with exactly ONE JSON object and nothing else: no markdown, no code fences, "
+    "no XML, and no <tool_call> tags. "
+    "In each response, either explore OR give the final shell command — not both: "
+    'use a non-empty \"tools\" array (omit \"command\"), or give \"command\" and '
+    '\"explanation\" when done (omit further exploration). '
+    'Do not output both a non-empty \"tools\" and a non-empty \"command\" in the same JSON object. '
+    'Explore: {\"thinking\":\"brief reasoning\",\"tools\":['
+    "{\"name\":\"list_dir\",\"root\":\"project\",\"path\":\".\"},"
+    "{\"name\":\"read_file\",\"root\":\"project\",\"path\":\"relative/path\"}]}. "
+    'Final: {\"thinking\":\"brief reasoning\",\"command\":\"shell command\",\"explanation\":\"why\"}. '
+    "Each tool object has \"name\" (only list_dir or read_file), \"path\" (string; use \".\" to list a root), "
+    'and optional \"root\" matching a READ_ROOTS label. '
+    "Never put list_dir, read_file, or discovery steps inside \"command\"; "
+    '"command" is only the final shell line when exploration is finished. '
     "Use tools only when you must inspect files not already provided in the user message. "
-    "Prefer emitting the final command, if you are confident you have enough context. "
-    "Do not keep exploring after you already have the information you need. "
-    "If you are using list_dir or read_file, you must use 'tools' not 'command in the final json object. "
-    'The "thinking" key is optional but recommended before tools or final command. '
-    'IMPORTANT: never use list_dir or read_file in the command field, they should only be used within the tools array. '
-    'When exploring, prefer README files to understand the project structure and build/run instructions.'
+    "Prefer the final command when you are confident you have enough context. "
+    "Stop exploring once you have the information you need. "
+    'The \"thinking\" key is optional but recommended. '
+    "When the user message includes Assistant JSON and Tool results, reply with one new JSON object only. "
+    "Invalid examples: {\"command\":\"list_dir .\"}; or one object with both tools and a filled command. "
+    "When exploring, prefer README and manifest files for project layout and build or run instructions. "
+    "Within one session, never request the same tool invocation twice: the same "
+    "\"name\", \"root\" (after applying defaults), and \"path\" together count as one "
+    "invocation — if you already ran it, choose a different file or directory or move on. "
+    "If the last tool results were empty, unhelpful, or did not add new information, do not "
+    "repeat that request; try a different path, a parent directory, another manifest or root, "
+    "or emit the best final command you can with placeholders if needed."
 )
 
 

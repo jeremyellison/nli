@@ -128,7 +128,7 @@ verbose: false
   - **File** — contents are attached under **Files (from @path in query)** (size-capped).
   - **Directory** — a short listing is attached under **Directories (from @path in query)**, and that directory becomes an extra **labeled read root** for this run (stable label derived from the folder name, e.g. `models`, `models_2` on collision).
 - The configured `explore_root` / `--dir` adds the primary root labeled **`project`** (if set). Exploration tools (`list_dir`, `read_file`) may read only inside the roots listed in the prompt. Each tool object can include **`"root": "<label>"`** (e.g. `"project"`); if omitted, the default is `project` when that root exists, otherwise the only root when there is exactly one.
-- When at least one read root exists (`project` and/or `@` directories), the model may use a short **tool loop** before returning a shell command. Refine (**r**) uses a command-only prompt (no tools) but still re-attaches trees and `@` context.
+- When at least one read root exists (`project` and/or `@` directories), the model may use a short **tool loop** before returning a shell command. Refine (**r**) uses the same exploration path when read roots are present (same tool loop and system prompt); it still re-attaches trees and `@` context. The model is instructed not to repeat an identical tool call and to try a different path or line of reasoning when results are unhelpful.
 
 ## CLI flags
 

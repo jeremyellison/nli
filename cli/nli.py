@@ -406,8 +406,10 @@ def build_ollama_user_message(
         f"explanation: {previous_explanation or '(none)'}",
         "",
         "The user asked for revisions. Incorporate all of the following notes "
-        "into a revised shell command. Respond with JSON only: an object with "
-        'keys "command" and "explanation" only (no tools).',
+        "into a revised shell command. Respond with one JSON object per your "
+        "system instructions: use tools (list_dir, read_file) only if you must "
+        "re-inspect the project to satisfy the notes; otherwise respond with "
+        'final "command" and "explanation".',
         "",
     ]
     for i, note in enumerate(refinement_notes, start=1):
@@ -458,7 +460,7 @@ def run_interactive_session(
             )
             user_prompt = _attach_static_context(static_block, body)
 
-            if tool_roots is not None and not refinement_notes:
+            if tool_roots is not None:
                 result = run_explore_loop(
                     user_prompt,
                     tool_roots,
