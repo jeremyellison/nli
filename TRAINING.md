@@ -173,6 +173,7 @@ Example (adjust the snapshot hash to match your cache):
 
 ```bash
 SNAP=~/.cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-7B-Instruct/snapshots/<commit-hash>
+SNAP=~/.cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-7B-Instruct/snapshots/c03e6d358207e414f1eca0bb1891e29f1db0e242
 
 # #special tokens may not exist, seems to be ok.
 cp "$SNAP"/tokenizer* "$SNAP"/special_tokens_map.json \
@@ -267,15 +268,15 @@ curl -s http://localhost:11434/api/chat -d '{
 
 Use the **exact** system prompt string from your training data for best results.
 
-## Benchmark: baseline vs fine-tuned
+## Benchmark: baseline vs candidate models
 
-Uses the same Ollama `/api/generate` shape as nli (system + prompt + temperature / `num_predict`). Point `--test-file` at your **held-out** split (e.g. `test.jsonl`).
+Uses the same Ollama `/api/generate` shape as nli (system + prompt + temperature / `num_predict`). Point `--test-file` at your **held-out** split (e.g. `test.jsonl`). Pass one or more Ollama model names as a comma-separated `--models` list; each is scored against the same baseline.
 
 ```bash
 python training/benchmark_ollama.py \
   --test-file training/data/splits/test.jsonl \
   --baseline-model qwen2.5-coder:7b-instruct \
-  --finetuned-model my-nli-model \
+  --models my-nli-model,other-variant \
   --ollama-url http://localhost:11434 \
   --temperature 0.1
 ```
@@ -297,7 +298,7 @@ python training/benchmark_ollama.py ... --output-json training/outputs/bench_res
 5. `python training/train_lora.py --train-file .../train.jsonl --val-file .../val.jsonl --output-dir training/outputs/lora_run`
 6. `python training/merge_lora.py --adapter-dir training/outputs/lora_run/adapter --output-dir training/outputs/lora_merged`
 7. Copy tokenizer files into `lora_merged` if needed → GGUF via llama.cpp → optional quantize → Modelfile → `ollama create` (optional; see [Ollama (optional)](#ollama-optional))
-8. `python training/benchmark_ollama.py --test-file .../test.jsonl --finetuned-model <name>`
+8. `python training/benchmark_ollama.py --test-file .../test.jsonl --models <name1>[,<name2>...]`
 
 ## Script reference
 
@@ -309,7 +310,7 @@ python training/benchmark_ollama.py ... --output-json training/outputs/bench_res
 | `training/verify_checkpoint.py` | Check HF tokenizer / chat template |
 | `training/train_lora.py` | LoRA / QLoRA SFT |
 | `training/merge_lora.py` | Merge adapter + base |
-| `training/benchmark_ollama.py` | Baseline vs fine-tuned Ollama metrics |
+| `training/benchmark_ollama.py` | Baseline vs one or more Ollama models |
 | `training/Modelfile.example` | Template for `ollama create` |
 
 Artifacts and large downloads are best kept out of git; you can add `training/outputs/` to `.gitignore` locally if you use that path.
